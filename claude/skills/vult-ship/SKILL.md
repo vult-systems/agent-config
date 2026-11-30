@@ -18,7 +18,7 @@ Typing `/vult-ship` approves the normal steps below, merge included. Stop and as
    - Dev: the tests relevant to the change, and docs and `## Unreleased` changelog where behaviour or usage changed.
    - Prod: the full suite, plus `production-reviewer` on non-trivial diffs. Fix blockers.
 
-   Reuse results already run on the final tree. Leave compatibility matrices to CI.
+   Reuse results already run on the final tree. Leave compatibility matrices to CI, and distribution builds to CI or the release skills unless the change affects packaging.
 4. **Commit** the remaining changes descriptively, staging by path, with `Refs #N` where an issue exists. Keep existing commits as they are; don't rebuild history.
 5. **PR.** `git push -u origin HEAD`, then `gh pr create --body-file <file>` with a short Summary, Testing (what ran) and Not verified, plus `Refs #N` (`Fixes #N` only if verified). Reuse an existing PR; mark a draft ready with `gh pr ready`.
 6. **Checks.** `gh pr checks --watch --required`. On a failure, read `gh run view <id> --log-failed`, fix it in a new commit and repeat. Never bypass a failed required check.
