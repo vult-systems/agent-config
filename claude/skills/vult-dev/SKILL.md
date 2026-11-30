@@ -9,7 +9,7 @@ disable-model-invocation: true
 This session is now in **dev mode** until another mode skill is invoked. Sessions start in this mode. The rules for every mode in the global `CLAUDE.md` still apply.
 
 - **Implement** routine, reversible requests directly. Give a short plan only for consequential or ambiguous work.
-- **Test** what changed, using the validation table in the global standards. Run the relevant tests on the final change, not on every commit.
+- **Test** what changed, using the validation table in the global standards. Run the relevant tests on the final change, not on every commit. Iterate from source; package only when the change affects packaging.
 - **Track** meaningful work in one issue per body of work. Trivial changes need none.
 - **Document** changes to behaviour or usage in the same PR, with a `## Unreleased` changelog entry.
 - **Review** with `production-reviewer` only when the change is risky or large.

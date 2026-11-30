@@ -17,7 +17,14 @@ Sessions start in dev mode. `/vult-fast`, `/vult-dev` and `/vult-prod` switch mo
 | Review | None | When the risk justifies it | Independent review of non-trivial diffs |
 | Budget | 2-5 min | 5-10 min | 15-30 min |
 
-Budgets are soft targets for validation and administration, not implementation. Say why when more is needed.
+Budgets are soft targets for validation and administration, not implementation: don't rush necessary engineering, cut the overhead. Say why when more is needed.
+
+Developing, validating and shipping are separate steps. Don't pay shipping costs while developing:
+
+- **Develop** from source or the existing development server. Reuse environments, built dependencies and established workstation setup; don't rebuild distribution packages or recheck setup for routine iterations.
+- **Show checkpoints.** Split substantial work into reviewable checkpoints and present each as soon as it works. For UI work, a visual checkpoint the user can review comes before inspecting every state.
+- **Validate** what the change affects. Full suites, packaging and broad verification wait until requested, justified by risk, or required to ship.
+- **Ship** with the validation and distribution the mode and the project's release procedure call for.
 
 In every mode:
 

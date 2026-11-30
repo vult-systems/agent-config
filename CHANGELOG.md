@@ -4,6 +4,10 @@ Notable changes, newest first. Versions follow [Semantic Versioning](https://sem
 
 ## Unreleased
 
+### Changed
+
+- The global standards separate developing, validating and shipping: iterate from source, reuse existing setup, show reviewable checkpoints early, and leave packaging and full suites until risk or shipping calls for them. `/vult-fast` puts a working (visual, for UI) checkpoint first; `/vult-dev` and `/vult-ship` package only when the change affects packaging.
+
 ### Fixed
 
 - The README install commands now start with `cd $HOME` and run the installer by explicit path, so they work when the terminal opens in a folder you can't write to, such as `C:\Windows\System32`. Troubleshooting covers the resulting `curl.exe` write error. Documentation only. (#2)
