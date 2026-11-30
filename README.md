@@ -8,13 +8,16 @@ Shared Claude Code configuration for Windows workstations. It installs a set of 
 
 ## New workstation setup
 
-Open **Windows PowerShell** or **Command Prompt** as yourself (not as administrator), then download the installer, read it, and run it:
+Open **Windows PowerShell** as yourself (not as administrator; PowerShell 7 isn't needed). Change to your home folder, since the terminal may start in a folder you can't write to such as `C:\Windows\System32`, then download the installer, read it, and run it:
 
-```bat
-curl.exe -fsSLo install.ps1 https://raw.githubusercontent.com/vult-systems/claude-config/main/install.ps1
-notepad install.ps1
-powershell -NoProfile -ExecutionPolicy RemoteSigned -File install.ps1
+```powershell
+cd $HOME
+curl.exe -fsSLo .\install.ps1 https://raw.githubusercontent.com/vult-systems/claude-config/main/install.ps1
+notepad .\install.ps1
+powershell -NoProfile -ExecutionPolicy RemoteSigned -File .\install.ps1
 ```
+
+In Command Prompt, start with `cd /d "%USERPROFILE%"` instead; the other lines are the same.
 
 The installer gets Git, clones this repository to `%USERPROFILE%\repos\claude-config` and runs `setup.cmd`. Setup asks before it installs or removes anything, then signs you in to GitHub and Claude Code where needed. If you already have a clone, run `setup.cmd` from its folder.
 

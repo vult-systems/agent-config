@@ -8,7 +8,8 @@ Start with `.\scripts\validate.ps1` from the repository folder. It reports missi
 |---|---|
 | "running scripts is disabled on this system" | Use `setup.cmd`, or the `powershell -NoProfile -ExecutionPolicy RemoteSigned -File ...` form. If it says the policy is set by Group Policy, ask IT. |
 | `winget` is not recognized | Common on a new Windows profile. `install.ps1` and `setup.cmd` register App Installer for your user. If that fails, update "App Installer" from the Microsoft Store (or install Git from git-scm.com) and run `install.ps1` again. |
-| `curl.exe` fails or is blocked | Download `install.ps1` from the repository page in a browser. If Windows marks it as downloaded from the internet, read it, then run `Unblock-File install.ps1` before running it. |
+| `curl.exe` can't write `install.ps1` (access denied, "Failure writing output") | The terminal started in a folder you can't write to, such as `C:\Windows\System32`. Run `cd $HOME` (Command Prompt: `cd /d "%USERPROFILE%"`) and repeat the commands from the [README](../README.md#new-workstation-setup). |
+| `curl.exe` fails or is blocked | Download `install.ps1` from the repository page in a browser. If Windows marks it as downloaded from the internet, read it, then run `Unblock-File .\install.ps1` from its folder before running it. |
 | An install asks for administrator approval | Setup only uses per-user installs. If a prompt still appears, cancel it and ask IT rather than working around it. |
 | `Running as administrator` | Close the elevated window and run setup from a normal terminal, so tools and configuration go to your own account. |
 | `... holds an incomplete clone` / `... is not a claude-config clone` | `install.ps1` never deletes folders. Delete the interrupted clone (or pick another folder with `-Path`) and run it again. |
