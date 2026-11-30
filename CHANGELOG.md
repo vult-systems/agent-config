@@ -4,6 +4,10 @@ Notable changes, newest first. Versions follow [Semantic Versioning](https://sem
 
 ## Unreleased
 
+### Fixed
+
+- The README install commands now start with `cd $HOME` and run the installer by explicit path, so they work when the terminal opens in a folder you can't write to, such as `C:\Windows\System32`. Troubleshooting covers the resulting `curl.exe` write error. Documentation only. (#2)
+
 ## v1.0.0-rc.5
 
 Proportional standards, by owner decision during the v1.0.0 freeze. The freeze applies again from this release.
