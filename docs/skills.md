@@ -1,40 +1,53 @@
-# Skills and modes
+# Skills and workflow
 
-The skill list with examples is in the [README](../README.md#skills). This page explains how modes work and how the skills fit together.
+The skill list with examples is in the [README](../README.md#skills). This page explains how Claude picks its workflow and how the skills fit together.
 
-## How modes work
+## Rigor follows risk
 
-Sessions start in dev mode. `/vult-fast`, `/vult-dev` and `/vult-prod` switch the mode for the rest of the session, and the most recent one wins. Process scales with the risk of the work, and every skill, `/vult-ship` included, works at the current mode instead of escalating it.
+There are no modes to switch. Claude chooses the workflow from the request and from what a mistake would cost:
 
-| | Fast | Dev (default) | Prod |
-|---|---|---|---|
-| Planning | None | Only for consequential or ambiguous work | Plan consequential changes and wait for approval |
-| Validation | Smoke test | Tests relevant to the change | Full regression, compatibility, security and deployment checks |
-| Issues | Optional | One per meaningful body of work | Every change tracked |
-| Docs, changelog | Optional | When behaviour or usage changes | Always kept in sync |
-| Review | None | When the risk justifies it | Independent review of non-trivial diffs |
-| Budget | 2-5 min | 5-10 min | 15-30 min |
+| Request | What Claude does |
+|---|---|
+| A visual or small change | Makes it, runs it from source, shows a preview or screenshot. |
+| A bug with an obvious cause | Fixes it and shows the symptom is gone. |
+| A bug that isn't obvious, or a slowdown | Reproduces it first, then finds the root cause (`/vult-debug`). |
+| Substantial, multi-part or visual integration work | Checks the result against the approved requirements and reference designs (`/vult-verify`). |
+| A consequential change (architecture, data formats, installs, security) | Investigates existing solutions, proposes a plan before editing, reviews the diff with `/code-review`. |
+| Shipping | `/vult-ship`, the release skills and the project's release procedure. |
 
-The budget is a soft target for validation and administration, not for the implementation. Claude says why when a change needs more.
+Steer it in plain words: "quick prototype, don't bother with tests" or "careful, this goes to every lab machine". Claude Code's own plan mode (Shift+Tab) asks for a plan before any edit.
 
-Validation follows what changed in every mode: a docs edit gets link, accuracy and formatting checks; a bug fix gets a targeted regression test; dependency and build changes get build and compatibility checks. Claude tests the final change rather than every commit, doesn't repeat a passing check unless its inputs changed, and leaves compatibility matrices to CI.
-
-These hold in every mode:
+These always hold:
 
 - Security settings, and asking before consequential, destructive, security-sensitive or out-of-scope steps.
 - The project's own `CLAUDE.md`, including any feature freeze.
 - Nothing is committed to the default branch directly; work reaches it through a PR.
-- Failed required checks are never bypassed, and Claude reports what it verified and what it didn't.
+- Approved requirements and designs aren't dropped or changed silently.
+- Claude reports what it verified, how, and what it didn't. Failed required checks are never bypassed.
 
-Your own text outside the managed block in your Claude home's `CLAUDE.md` can adjust how a mode plans and asks. Installs never overwrite it.
+Your own text outside the managed block in your Claude home's `CLAUDE.md` can adjust this. Installs never overwrite it.
 
 ## Who can run a skill
 
-The mode skills, and the skills that push, merge, tag or release, run only when you type them. Typing `/vult-ship` approves its normal steps (push, PR, merge once required checks pass, branch cleanup). Tags and releases are confirmed first. `/issue`, `/production-audit` and `/resume-project` can also be started by Claude when the task calls for them.
+Skills that push, merge, tag, release or set up a repository (`/vult-ship`, `/hotfix`, `/release-candidate`, `/promote-stable`, `/handoff`, `/init-project`) run only when you type them. Typing `/vult-ship` approves its normal steps (push, PR, merge once required checks pass, branch cleanup); tags and releases are confirmed first. Claude may start `/vult-debug`, `/vult-verify`, `/issue`, `/production-audit` and `/resume-project` on its own when the task calls for them.
 
-## Review agent
+## Built-in Claude Code features we rely on
 
-The `production-reviewer` agent gives an independent, read-only review of a branch, diff or PR: correctness, scope creep, missing tests, docs drift, secrets and release consistency. `/vult-ship` uses it in prod mode, and you can ask for it for any risky change ("review this branch with the production-reviewer agent").
+- **Plan mode** for consequential changes.
+- **`/code-review`** (correctness bugs, adjustable effort) and **`/security-review`** replace the old `production-reviewer` agent.
+- **`/simplify`** for cleanup of changed code.
+- **`/run`** to launch the app and see a change working.
+- **`/clear`** between unrelated tasks, after `/handoff local` if the work continues.
+
+## Handoff and resume
+
+| | `/handoff local` | `/handoff remote` (or `/handoff`) |
+|---|---|---|
+| For | A context reset on this workstation | Continuing on another workstation |
+| Writes | A note in `.git/claude-handoff.md` (never committed) | The same note, plus a comment on the branch's draft PR |
+| Git | Nothing committed or pushed | Commits (WIP if unfinished), pushes, opens a draft PR if needed |
+
+The note records approved decisions, reference artifacts, Git state, done and outstanding work, verification status and running processes, and points to repository files instead of restating them. `/resume-project` reads the newer of the two notes, compares it with the actual repository, and never discards local work.
 
 ## Releases
 
@@ -43,7 +56,19 @@ Routine releases go straight to stable with `/promote-stable X.Y.Z` once their c
 ## A typical workflow
 
 1. `/resume-project` at the start of a session to see where things stand.
-2. Work on a branch. Track meaningful work with `/issue`; small fixes need none. Use `/vult-fast` to try an idea quickly.
+2. Ask for what you want. Track meaningful work with `/issue`; small fixes need none.
 3. `/vult-ship` to validate, open the PR, wait for the required checks and merge.
-4. `/handoff` before switching machines, then `/resume-project` on the other one.
+4. `/handoff local` before clearing a long session, `/handoff remote` before switching machines.
 5. Release with `/promote-stable`, or `/release-candidate` first when real-environment checks are needed. A bug found in a release goes through `/hotfix`.
+
+## Upgrading from the modes (v1.0.0-rc.5 and earlier)
+
+`sync.ps1` removes `/vult-fast`, `/vult-dev`, `/vult-prod` and the `production-reviewer` agent, backing them up first. A copy you edited locally is kept and reported instead.
+
+- Projects whose `CLAUDE.md` mentions the modes keep working: the global standards read them as quick, normal and careful. Update the wording when convenient, for example "use `/vult-fast`" becomes "prototype quickly from source".
+- Replace "review with `production-reviewer`" with "review with `/code-review`".
+- If your personal text outside the managed block refers to the mode table, remove or reword that line.
+
+## Third-party skills
+
+`/vult-debug` and `/vult-verify` are adapted from MIT-licensed skills in [obra/superpowers](https://github.com/obra/superpowers) and [mattpocock/skills](https://github.com/mattpocock/skills). Each skill folder has an `ATTRIBUTION.md` with the source, the upstream revision and the licence. Add further external skills only when a real project needs them, vendored the same way.

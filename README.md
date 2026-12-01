@@ -1,6 +1,6 @@
 # claude-config
 
-Shared Claude Code configuration for Windows workstations. It installs a set of development standards, workflow skills, a review agent and security safeguards into your Claude Code user folder, and keeps every workstation in sync from one Git repository.
+Shared Claude Code configuration for Windows workstations. It installs a short set of development standards, workflow skills and security safeguards into your Claude Code user folder, and keeps every workstation in sync from one Git repository.
 
 - Works as a standard user: no admin rights, no execution policy changes.
 - Safe to rerun. Your own settings and edits are kept, and anything replaced is backed up first.
@@ -35,19 +35,18 @@ Run these from the repository folder:
 
 Add `-DryRun` to `sync.ps1` to preview changes. How sync treats your local edits and settings is in [Configuration and sync](docs/configuration.md).
 
-## Modes
+## How Claude works
 
-Every session starts in development mode. Type a mode skill to change how much process Claude applies for the rest of the session.
-
-| Skill | Use it for |
-|---|---|
-| `/vult-fast` | Prototyping. Claude builds directly on a local branch with smoke tests and minimal administration. Approved prototypes ship as they are. |
-| `/vult-dev` | Everyday work (the default). Routine requests implemented directly, relevant tests, meaningful issues and docs, lightweight PRs. |
-| `/vult-prod` | Critical or high-risk work. Plan approval, independent review, full regression and compatibility checks, formal acceptance where warranted. |
-
-Process scales with the risk of the change, and validation matches what changed: a docs edit gets docs checks, not the full test suite. In every mode, security settings and project rules (such as a feature freeze) still apply, Claude asks before consequential or destructive steps, and work reaches the default branch through a PR. See [Skills and modes](docs/skills.md) for the details.
+Ask in plain words. Claude matches the rigor to the risk: a visual tweak gets a quick preview from source, a hard bug gets reproduced and investigated, a consequential change gets a plan and a review, and shipping gets the checks the project needs. Say "quick prototype" or "be careful, this ships" to steer it. Security settings and project rules (such as a feature freeze) always apply, Claude asks before consequential or destructive steps, and work reaches the default branch through a PR. See [Skills and workflow](docs/skills.md).
 
 ## Skills
+
+**Engineering** (Claude also uses these on its own when the task calls for them)
+
+| Skill | What it does | Example |
+|---|---|---|
+| `/vult-debug` | Reproduces a non-obvious bug with a fast pass/fail loop, finds the root cause, and verifies the fix. Measures before optimising. | `/vult-debug brush strokes lag on the second monitor` |
+| `/vult-verify` | Checks work against evidence before calling it done: approved requirements for multi-part work, screenshots against the reference design for visual work. | `/vult-verify the settings dialog against the approved mock` |
 
 **Start and track work**
 
@@ -61,25 +60,25 @@ Process scales with the risk of the change, and validation matches what changed:
 
 | Skill | What it does | Example |
 |---|---|---|
-| `/vult-ship` | Validation for the current mode, PR, required checks, merge and branch cleanup. | `/vult-ship 42` |
+| `/vult-ship` | Validation in proportion to the change, PR, required checks, merge and branch cleanup. | `/vult-ship 42` |
 | `/hotfix` | Smallest safe fix for a released bug, with a regression test and a patch release. | `/hotfix 57` |
 | `/release-candidate` | For releases that need real-environment checks first: `vX.Y.Z-rc.N` tag, pre-release, acceptance checklist. | `/release-candidate 1.2.0` |
 | `/promote-stable` | Stable `vX.Y.Z`: promotes an accepted release candidate, or releases the default branch directly. | `/promote-stable 1.2.0` |
 
-**Move between machines**
+**Continue work in a new session**
 
 | Skill | What it does | Example |
 |---|---|---|
-| `/handoff` | Pushes the branch and posts a handoff note on its draft PR. | `/handoff finish the export dialog` |
-| `/resume-project` | Syncs the branch, reads the project notes and latest handoff, and lists next steps. | `/resume-project` |
+| `/handoff` | `local`: saves a note for a context reset on this machine, pushing nothing. `remote` (the default): pushes the branch and posts the note on its draft PR for another workstation. | `/handoff local finish the export dialog` |
+| `/resume-project` | Checks the repository state, reads the project notes and the newest local or remote handoff, and lists next steps. | `/resume-project` |
 
-Skills that push, merge, tag or release only run when you type them. Typing `/vult-ship` approves its push, PR and merge; tags and releases are confirmed first.
+Skills that push, merge, tag or release only run when you type them. Typing `/vult-ship` approves its push, PR and merge; tags and releases are confirmed first. Planning, code review, simplification and launching the app use Claude Code's built-ins: plan mode, `/code-review`, `/security-review`, `/simplify` and `/run`.
 
 ## Documentation
 
 - [Installation](docs/installation.md): installer and setup options, sign-in, exit codes
 - [Configuration and sync](docs/configuration.md): what gets installed, local edits, personal settings, backups
-- [Skills and modes](docs/skills.md): mode rules, the review agent, a typical workflow
+- [Skills and workflow](docs/skills.md): how rigor is chosen, handoffs, a typical workflow, upgrading from the modes
 - [Troubleshooting](docs/troubleshooting.md): common errors and fixes
 - [Team setup](docs/team-setup.md): forking and customizing for your team
 

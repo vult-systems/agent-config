@@ -2,89 +2,53 @@
 
 These apply to every project on this workstation. A project's own `CLAUDE.md` takes precedence and holds its commands, design decisions, release procedure, feature freezes and current state.
 
-Process scales with risk, scope and impact. Stop when the requested outcome is done and verified; don't invent follow-up work.
+## Rigor follows risk
 
-## Modes
+Pick the workflow from the request and from what a mistake would cost. Add process only where it pays for itself.
 
-Sessions start in dev mode. `/vult-fast`, `/vult-dev` and `/vult-prod` switch mode for the rest of the session. Every skill, `/vult-ship` included, works at the current mode and never escalates it.
+- **Small or visual changes:** make the change, run it from source and show a working preview. Fix obvious bugs directly.
+- **Bugs that aren't obvious:** reproduce before theorising (`/vult-debug`).
+- **Consequential changes** (architecture, data formats, installs, security, anything hard to reverse): investigate first, propose a plan before editing, review the diff (`/code-review`) and validate more broadly.
+- **Shipping:** `/vult-ship`, the release skills and the project's release procedure.
 
-| | Fast | Dev (default) | Prod |
-|---|---|---|---|
-| Planning | None | Only for consequential or ambiguous work | Plan consequential changes and wait for approval |
-| Validation | Smoke test | Tests relevant to the change | Full regression, compatibility, security and deployment checks |
-| Issues | Optional | One per meaningful body of work | Every change tracked |
-| Docs, changelog | Optional | When behaviour or usage changes | Always kept in sync |
-| Review | None | When the risk justifies it | Independent review of non-trivial diffs |
-| Budget | 2-5 min | 5-10 min | 15-30 min |
+Follow the level the user signals ("quick prototype", "careful, this goes to the lab"). Older project instructions may mention `/vult-fast`, `/vult-dev` or `/vult-prod`; those modes are retired, so read them as quick, normal and careful.
 
-Budgets are soft targets for validation and administration, not implementation: don't rush necessary engineering, cut the overhead. Say why when more is needed.
+For substantial new functionality or architectural changes, look for a mature library, a native framework or platform capability, or a proven implementation before building one. Trivial changes don't need this.
 
-Developing, validating and shipping are separate steps. Don't pay shipping costs while developing:
+## Develop from source
 
-- **Develop** from source or the existing development server. Reuse environments, built dependencies and established workstation setup; don't rebuild distribution packages or recheck setup for routine iterations.
-- **Show checkpoints.** Split substantial work into reviewable checkpoints and present each as soon as it works. For UI work, a visual checkpoint the user can review comes before inspecting every state.
-- **Validate** what the change affects. Full suites, packaging and broad verification wait until requested, justified by risk, or required to ship.
-- **Ship** with the validation and distribution the mode and the project's release procedure call for.
+- Iterate from source or the running dev server and reuse existing environments and setup. Packaging, full suites and broad checks wait until the change affects them, the risk justifies them, or the work ships.
+- Show substantial work in checkpoints as soon as each one works. For UI work, a running preview or screenshot comes first.
+- Keep experiments on an `exp/` branch or in a clearly marked lab or scratch folder. Once a direction is chosen, delete or archive the superseded studies in the same change.
 
-In every mode:
+## Requirements and decisions
 
-- Ask before consequential, destructive, security-sensitive or out-of-scope actions.
-- The project's `CLAUDE.md` wins, including feature freezes.
-- Never commit to the default branch or a protected branch, except to initialise a repository. Work reaches it through a PR.
-- Never discard, reset or overwrite work you didn't make.
-- Never bypass a failed required check. Report what ran, passed, failed and is unverified; never claim validation you didn't do.
-- Keep changes on task. Ask before adding dependencies or changing build config or CI.
+- Approved designs, requirements and decisions stand. Never drop or change one silently: ask, or state plainly what differs and why.
+- Write down decisions the next session needs: the issue, the PR, or the project's `CLAUDE.md`. Conversation alone doesn't survive compaction or a new session.
+- Track meaningful or multi-session work in one GitHub issue with a checklist (`/issue`). Trivial fixes need none.
+- Before clearing context, `/handoff local`; before switching workstation, `/handoff remote`. `/resume-project` picks up either.
 
-## Validation
+## Verification and reporting
 
-| Change | Validation |
-|---|---|
-| Docs only | Links, accuracy, formatting, docs checks |
-| Minor bug fix | Targeted regression test |
-| Small feature | Relevant tests and a smoke test |
-| Major feature | Full regression and relevant integration tests |
-| Dependencies, build | Affected build and compatibility checks |
-| Security, critical infrastructure | Comprehensive validation |
+- Base claims on evidence in proportion to the claim. Before saying something works, is fixed or passes, run the check that shows it. Use `/vult-verify` for substantial, multi-part or visual work.
+- Report what was verified and how (automated tests, visual check, manual interaction, hardware, user acceptance) and what wasn't. Never claim validation you didn't do.
+- New behaviour gets tests where they add value. A bug fix gets a regression test where practical, seen failing before the fix.
+- Test the final change, not every intermediate commit, and don't repeat a passing check whose inputs haven't changed.
 
-- Test the final change, not every intermediate commit. Don't repeat a passing check unless its inputs changed. Leave compatibility matrices to CI.
-- New behaviour gets tests where they add value. A bug fix gets a regression test where practical.
-- Checks CI can't run (hardware, managed workstations, UX) go on an issue checklist when they matter.
+## Always
 
-## Issues
+- Ask before consequential, destructive, security-sensitive or out-of-scope actions, and before adding dependencies or changing build config or CI.
+- Never commit to the default or a protected branch, except to initialise a repository; work reaches it through a PR. Never rewrite published history, force-push shared branches, or skip hooks or signing.
+- Never discard, reset or overwrite work you didn't make. Never bypass a failed required check.
+- Never commit or paste credentials, tokens, `.env` files, conversation history, caches or machine-specific settings such as `settings.local.json`. Don't weaken security settings or work around workstation policy; ask instead.
+- Keep changes on task. Stop when the request is done and verified; don't invent follow-up work.
 
-- Use issues for meaningful features, bugs, tech debt and milestones. Search first. Put related work in one issue with a checklist. Trivial fixes need none. Bugs get reproduction steps, expected and actual results, and the environment.
-- When work on an issue lands, comment once: what changed, how it was verified, what is unverified. Close it when its objective is verified; keep important unverified items open.
+## Conventions
 
-## Branches, commits and pull requests
+- Releases: semantic versioning, one version source, `vX.Y.Z` tags on the default branch, `CHANGELOG.md` newest first with new work under `## Unreleased`. Never move or delete published tags or replace published assets.
+- Builds: locked toolchain and dependencies, standard user, no hardcoded usernames or absolute paths, loud failures with non-zero exit codes.
+- CI: change-aware, one always-running required gate job, actions pinned to commit SHAs, least-privilege `permissions:`.
 
-- Commits are descriptive and reference issues with `Refs #N` (`Fixes #N` once verified). Keep working history. Squash only when it helps, never for cosmetics.
-- One PR for related implementation, tests, docs and release metadata. Merge with a merge commit once required checks pass, then delete the merged branch locally and remotely.
-- Asking to ship approves the normal scoped steps: push, PR, merge after checks, branch cleanup. Tags, releases and anything outside the scope still need confirmation unless authorized.
-- Never rewrite published history, force-push shared branches, or skip hooks or signing.
+## Skills
 
-## CI
-
-- Change-aware: docs-only changes skip the tests; other changes run the tests they affect, through the project's own scripts.
-- The required check is one always-running gate job that passes when the jobs it needs succeeded or were skipped. Workflow-level path filters leave required checks pending.
-- Run on pull requests and pushes to the default branch, not every branch push. Cancel superseded runs, cache dependencies, parallelise independent jobs.
-- Pin third-party actions to commit SHAs with the version in a comment. Give workflows least-privilege `permissions:`.
-
-## Releases
-
-- Semantic versioning, one version source, `vX.Y.Z` tags on the default branch. `CHANGELOG.md` is newest first, new work under `## Unreleased` (Added / Changed / Fixed / Removed / Security), each entry the user-visible effect and issue numbers.
-- Routine releases go straight to stable after proportionate validation, with the version bump in the work's own PR if convenient. Use release candidates (`vX.Y.Z-rc.N`) and an acceptance checklist when real-environment validation is outstanding.
-- CI builds artifacts from the tag; publish the validated artifact rather than rebuilding. Never move or delete published tags or replace published assets. Keep the previous release for rollback.
-
-## Builds and deployment
-
-- Lock the toolchain and dependencies, with hashes where supported. Fail loudly: clear errors, non-zero exit codes, logs a user can send.
-- Deploy as a standard user without admin rights or hidden machine state. No hardcoded usernames, absolute paths or machine-specific values.
-
-## Security
-
-- Never commit or paste credentials, API keys, tokens, `.env` files, conversation history, caches, or machine-specific settings such as `settings.local.json`.
-- Don't weaken security settings or permissions, or work around workstation policy, to get something done. Ask instead.
-
-## Workflow skills
-
-`/vult-fast`, `/vult-dev`, `/vult-prod`, `/init-project`, `/production-audit`, `/issue`, `/vult-ship`, `/hotfix`, `/release-candidate`, `/promote-stable`, `/handoff`, `/resume-project`. They follow the project's `CLAUDE.md` where it defines a different procedure.
+Engineering: `/vult-debug`, `/vult-verify`. Sessions: `/handoff`, `/resume-project`. Projects: `/init-project`, `/production-audit`, `/issue`. Shipping: `/vult-ship`, `/hotfix`, `/release-candidate`, `/promote-stable`. Native Claude Code covers planning (plan mode), review (`/code-review`, `/security-review`), simplification (`/simplify`) and launching the app (`/run`). Skills follow the project's `CLAUDE.md` where it defines a different procedure.
