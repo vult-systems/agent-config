@@ -14,7 +14,7 @@ An approved exception to the v1.0.0 freeze: a smaller configuration that picks i
 
 ### Changed
 
-- The managed `CLAUDE.md` is about half its previous length. Claude chooses rigor from the request and its risk: quick previews from source for small and visual changes, reproduction for hard bugs, a plan and `/code-review` for consequential changes. It looks for existing solutions before building substantial new functionality, keeps approved requirements and decisions in writing, cleans up superseded experiments, and reports what was and wasn't verified. Shipping, release and CI procedure moved into the skills that use it.
+- The managed `CLAUDE.md` is shorter (54 lines instead of 90) and drops the mode and validation tables. Claude chooses rigor from the request and its risk: quick previews from source for small and visual changes, reproduction for hard bugs, a plan and `/code-review` for consequential changes. It looks for existing solutions before building substantial new functionality, keeps approved requirements and decisions in writing, cleans up superseded experiments, and reports what was and wasn't verified. Shipping, release and CI procedure moved into the skills that use it.
 - `/vult-ship` validates in proportion to the change and uses the built-in `/code-review` and `/security-review` for risky diffs.
 - `/resume-project` reads the newer of the local and remote handoff notes, compares it with the actual repository state, and checks whether noted processes still run.
 
