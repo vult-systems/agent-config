@@ -4,6 +4,8 @@ Notable changes, newest first. Versions follow [Semantic Versioning](https://sem
 
 ## Unreleased
 
+## v1.0.0-rc.6
+
 An approved exception to the v1.0.0 freeze: a smaller configuration that picks its rigor from the request instead of a session mode.
 
 ### Added
