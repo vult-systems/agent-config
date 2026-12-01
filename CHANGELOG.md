@@ -4,9 +4,26 @@ Notable changes, newest first. Versions follow [Semantic Versioning](https://sem
 
 ## Unreleased
 
+## v1.0.0-rc.6
+
+An approved exception to the v1.0.0 freeze: a smaller configuration that picks its rigor from the request instead of a session mode.
+
+### Added
+
+- `/vult-debug`: reproduce a non-obvious bug with a fast pass/fail loop, find the root cause, measure before optimising, and verify the actual fix. Obvious fixes skip it. Adapted from mattpocock/skills and obra/superpowers (MIT, attribution in the skill folder).
+- `/vult-verify`: evidence in proportion to the claim. It reconciles multi-part work against the approved requirements and compares visual work with the reference designs using screenshots, and the report separates automated, visual, manual, hardware and user-acceptance checks. Adapted from obra/superpowers (MIT).
+- `/handoff local` saves a note in `.git/claude-handoff.md` for a context reset without committing, pushing or touching a PR. `/handoff remote` (the default, as before) also posts it on the draft PR. Notes now record approved decisions, reference artifacts, Git state, verification status and running processes.
+
 ### Changed
 
-- The global standards separate developing, validating and shipping: iterate from source, reuse existing setup, show reviewable checkpoints early, and leave packaging and full suites until risk or shipping calls for them. `/vult-fast` puts a working (visual, for UI) checkpoint first; `/vult-dev` and `/vult-ship` package only when the change affects packaging.
+- The managed `CLAUDE.md` is shorter (54 lines instead of 90) and drops the mode and validation tables. Claude chooses rigor from the request and its risk: quick previews from source for small and visual changes, reproduction for hard bugs, a plan and `/code-review` for consequential changes. It looks for existing solutions before building substantial new functionality, keeps approved requirements and decisions in writing, cleans up superseded experiments, and reports what was and wasn't verified. Shipping, release and CI procedure moved into the skills that use it.
+- `/vult-ship` validates in proportion to the change and uses the built-in `/code-review` and `/security-review` for risky diffs.
+- `/resume-project` reads the newer of the local and remote handoff notes, compares it with the actual repository state, and checks whether noted processes still run.
+
+### Removed
+
+- The session modes `/vult-fast`, `/vult-dev` and `/vult-prod`. Sync removes them, keeping locally edited copies. Project instructions that still mention them keep working, read as quick, normal and careful. Upgrade notes are in `docs/skills.md`.
+- The `production-reviewer` agent, replaced by Claude Code's `/code-review` and `/security-review`.
 
 ### Fixed
 

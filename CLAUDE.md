@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-claude-config holds shared Claude Code user configuration for Windows workstations (global standards, skills, agents and security settings) plus the PowerShell scripts that install and sync them. It's public (MIT) and meant to be used as is or forked by teams. The global standards apply. It changes other people's workstations, so script changes get dev-mode validation at least.
+claude-config holds shared Claude Code user configuration for Windows workstations (global standards, skills, agents and security settings) plus the PowerShell scripts that install and sync them. It's public (MIT) and meant to be used as is or forked by teams. The global standards apply. It changes other people's workstations, so script changes always get the regression tests, even when they look small.
 
 ## Commands
 
@@ -20,7 +20,7 @@ CI (`.github/workflows/ci.yml`) runs on pull requests, pushes to `main` and manu
 
 - `claude/` mirrors the Claude Code user directory: `CLAUDE.md` (installed as a managed block), `settings.json` (3-way merged), `skills/`, `agents/`.
 - `install.ps1` at the root is the self-contained fresh-workstation entry point: users download and read it, and it gets Git, clones, and runs `setup.cmd`. Keep it short, readable and free of module dependencies.
-- `README.md` is a short landing page (quick setup, everyday commands, modes, skill tables). Details live in `docs/`, one topic per page: installation, configuration, skills, troubleshooting, team-setup.
+- `README.md` is a short landing page (quick setup, everyday commands, how Claude works, skill tables). Details live in `docs/`, one topic per page: installation, configuration, skills, troubleshooting, team-setup.
 - `scripts/ClaudeConfig.psm1` has the shared logic; `setup.ps1` (onboarding flow), `bootstrap.ps1` (configuration only), `sync.ps1`, `validate.ps1` and `restore.ps1` are entry points. `setup.cmd` at the root launches `setup.ps1` with Windows PowerShell 5.1 from any shell.
 
 ## Design decisions to preserve
@@ -38,16 +38,19 @@ CI (`.github/workflows/ci.yml`) runs on pull requests, pushes to `main` and manu
 
 ## Changes
 
-- Skills stay concise and procedural. A skill that pushes, merges, tags or releases has `disable-model-invocation: true`. Typing it approves its normal scoped steps; it confirms before tags, releases and anything outside its scope.
-- Adding or renaming a skill: update `$expectedSkills` in `validate.ps1`, the README skill tables and the list in `claude/CLAUDE.md` (validate checks the last two). Mode skills also go in `$modeSkills` and must keep `disable-model-invocation: true`. Names must not match a built-in Claude Code command or alias (`$reservedNames` in `validate.ps1`); prefer the `vult-` prefix for generic verbs. When re-validating on a newer Claude Code, check for new built-ins: compare the `slash_commands` in a headless `--output-format stream-json --verbose` init event, and search the binary for `aliases:[` and `name:"<skill>"`.
+- Keep the managed `claude/CLAUDE.md` short: it loads in every session of every project. Procedure belongs in the skill that uses it.
+- Skills stay concise and procedural. A skill that pushes, merges, tags, releases or sets up a repository has `disable-model-invocation: true` and is listed in `$userOnlySkills` in `validate.ps1`. Typing it approves its normal scoped steps; it confirms before tags, releases and anything outside its scope.
+- Adding or renaming a skill: update `$expectedSkills` in `validate.ps1`, the README skill tables and the list in `claude/CLAUDE.md` (validate checks the last two).
+- External skills are adapted and vendored into `claude/skills/` only when a real project needs them, with an `ATTRIBUTION.md` giving the source URL, upstream revision and licence. Don't copy share-alike (CC-BY-SA) text into this MIT repository, and don't install whole collections. Names must not match a built-in Claude Code command or alias (`$reservedNames` in `validate.ps1`); prefer the `vult-` prefix for generic verbs. When re-validating on a newer Claude Code, check for new built-ins: compare the `slash_commands` in a headless `--output-format stream-json --verbose` init event, and search the binary for `aliases:[` and `name:"<skill>"`.
 - Version in `VERSION`; `CHANGELOG.md` section `## vX.Y.Z` must match it (validate checks).
 - After changing the scripts, run the tests in Windows PowerShell 5.1; CI covers PowerShell 7. Docs-only changes need only `validate.ps1 -RepoOnly`.
 - Tested against Claude Code `2.1.332` (`$TestedClaudeVersion` in the module). Bump it after re-validating on a newer version.
 
 ## Current state
 
-- **v1.0.0-rc.5**: proportional standards (#22). Modes scale process with risk and `/vult-ship` works at the current mode; release candidates and acceptance are optional for routine releases; CI is change-aware. The v1.0.0 freeze was reopened for this revision by owner decision. Also ships the README restructure (#20).
+- **v1.0.0-rc.6**: lean standards, an approved exception to the freeze. Removes the session modes and `production-reviewer`, shortens the global `CLAUDE.md` (rigor follows risk), adds `/vult-debug`, `/vult-verify` and local handoffs. Also ships the README install fix (#24) and the develop/validate/ship separation (#25).
+- **v1.0.0-rc.5**: proportional standards (#22), change-aware CI, optional release candidates. Also ships the README restructure (#20).
 - **v1.0.0-rc.4** (`7f65486`): session modes (#16). **rc.3** (`6f73223`): the #12 sign-in fix. **rc.2** (`4004607`): public repository and onboarding. rc.1 was never tagged.
-- **Feature freeze** until v1.0.0, reinstated after rc.5: no new features. Only fixes for acceptance failures (each with an issue and a regression test) and docs. A fix ships as a new RC, and the acceptance checklist is rerun against it. v1.0.0 is the accepted RC's code with only the version and changelog changed.
-- Next step: run the acceptance issue (#2) on real workstations against rc.5, including fresh-workstation onboarding and a two-workstation sync round trip. #5, #6, #8, #12, #16 and #22 stay open until #2 verifies them (#12 needs a real `claude update`).
+- **Feature freeze** until v1.0.0, reinstated after rc.6: no new features. Only fixes for acceptance failures (each with an issue and a regression test) and docs. A fix ships as a new RC, and the acceptance checklist is rerun against it. v1.0.0 is the accepted RC's code with only the version and changelog changed.
+- Next step: run the acceptance issue (#2) on real workstations against rc.6, including fresh-workstation onboarding, a two-workstation sync round trip, the upgrade from rc.5 and a remote handoff round trip. #5, #6, #8, #12, #16 and #22 stay open until #2 verifies them (#12 needs a real `claude update`).
 - Repository settings: `main` protected (PR required with 0 approvals, `validate` check required, conversations resolved, no force-push or deletion), merged branches auto-deleted, private vulnerability reporting enabled (SECURITY.md).

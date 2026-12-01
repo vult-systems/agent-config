@@ -74,7 +74,7 @@ try {
     Check 'no conflicts' ($r.Conflicts.Count -eq 0)
     Check 'skills installed' (Test-Path (HomeFile $sb 'skills/vult-ship/SKILL.md'))
     Check 'skill templates installed' (Test-Path (HomeFile $sb 'skills/init-project/templates/CLAUDE.md'))
-    Check 'agent installed' (Test-Path (HomeFile $sb 'agents/production-reviewer.md'))
+    Check 'adapted skill installed with attribution' ((Test-Path (HomeFile $sb 'skills/vult-verify/SKILL.md')) -and (Test-Path (HomeFile $sb 'skills/vult-verify/ATTRIBUTION.md')))
     $md = Read-TextFile (HomeFile $sb 'CLAUDE.md')
     Check 'CLAUDE.md has managed block' ($null -ne (Get-ManagedBlock $md))
     $settings = Read-JsonFile (HomeFile $sb 'settings.json')
@@ -206,6 +206,29 @@ try {
     Check 'rename: new skill installed' (Test-Path (HomeFile $sb 'skills/vult-ship/SKILL.md'))
     Check 'rename: state tracks only new name' (-not (Read-State $sb.Home)['files'].Contains('skills/ship/SKILL.md'))
 
+    Write-Host '== upgrade from rc.5 retires mode skills and the review agent'
+    $sb = New-Sandbox 'retire'
+    foreach ($m in @('vult-fast', 'vult-dev', 'vult-prod')) {
+        New-Item -ItemType Directory -Path (Split-Path -Parent (RepoFile $sb "skills/$m/SKILL.md")) | Out-Null
+        Write-TextFile (RepoFile $sb "skills/$m/SKILL.md") "---`nname: $m`ndescription: old mode`ndisable-model-invocation: true`n---`n"
+    }
+    New-Item -ItemType Directory -Path (Split-Path -Parent (RepoFile $sb 'agents/production-reviewer.md')) | Out-Null
+    Write-TextFile (RepoFile $sb 'agents/production-reviewer.md') "---`nname: production-reviewer`ndescription: old agent`n---`n"
+    [void](Install $sb)
+    Check 'old layout installed first' ((Test-Path (HomeFile $sb 'skills/vult-fast/SKILL.md')) -and (Test-Path (HomeFile $sb 'agents/production-reviewer.md')))
+    Write-TextFile (HomeFile $sb 'agents/my-agent.md') "---`nname: my-agent`ndescription: mine`n---`n"
+    Add-Content -LiteralPath (HomeFile $sb 'skills/vult-prod/SKILL.md') -Value 'my local edit'
+    foreach ($m in @('vult-fast', 'vult-dev', 'vult-prod')) { Remove-Item -LiteralPath (Split-Path -Parent (RepoFile $sb "skills/$m/SKILL.md")) -Recurse }
+    Remove-Item -LiteralPath (Split-Path -Parent (RepoFile $sb 'agents/production-reviewer.md')) -Recurse
+    $r = Install $sb
+    Check 'retire: unchanged mode skills removed' (-not (Test-Path (Split-Path -Parent (HomeFile $sb 'skills/vult-fast/SKILL.md'))) -and -not (Test-Path (HomeFile $sb 'skills/vult-dev/SKILL.md')))
+    Check 'retire: review agent removed' (-not (Test-Path (HomeFile $sb 'agents/production-reviewer.md')))
+    Check 'retire: own agent kept' (Test-Path (HomeFile $sb 'agents/my-agent.md'))
+    Check 'retire: locally edited skill kept and reported' ((Test-Path (HomeFile $sb 'skills/vult-prod/SKILL.md')) -and @($r.Conflicts | Where-Object { $_ -match 'vult-prod' }).Count -eq 1)
+    Check 'retire: removed files backed up' (@(Get-ChildItem -LiteralPath (Get-BackupRoot $sb.Home) -Recurse -Filter 'production-reviewer.md').Count -ge 1)
+    Check 'retire: new skills installed' ((Test-Path (HomeFile $sb 'skills/vult-debug/SKILL.md')) -and (Test-Path (HomeFile $sb 'skills/vult-verify/SKILL.md')))
+    Check 'retire: state no longer tracks retired files' (-not (Read-State $sb.Home)['files'].Contains('agents/production-reviewer.md'))
+
     Write-Host '== invalid settings.json is left alone'
     $sb = New-Sandbox 'invalid'
     New-Item -ItemType Directory -Path $sb.Home | Out-Null
@@ -275,16 +298,16 @@ try {
     Check 'failure names the conflict' ($out -match 'skills/ship: conflicts with a built-in')
     Remove-Item -LiteralPath $shipDir -Recurse -Force
 
-    Write-Host '== validate keeps mode skills user-invoked and documented'
-    $fastSkill = Join-Path $vr 'claude\skills\vult-fast\SKILL.md'
-    $fastText = Read-TextFile $fastSkill
-    Write-TextFile $fastSkill ($fastText -replace 'disable-model-invocation: true\r?\n', '')
+    Write-Host '== validate keeps side-effect skills user-invoked and documented'
+    $shipSkill = Join-Path $vr 'claude\skills\vult-ship\SKILL.md'
+    $shipText = Read-TextFile $shipSkill
+    Write-TextFile $shipSkill ($shipText -replace 'disable-model-invocation: true\r?\n', '')
     $out = & $ps -NoProfile -ExecutionPolicy Bypass -File (Join-Path $vr 'scripts\validate.ps1') -RepoOnly 6>&1 2>&1 | Out-String
-    Check 'validate fails on a model-invocable mode skill' ($LASTEXITCODE -eq 1 -and $out -match "skills/vult-fast: mode skills need 'disable-model-invocation: true'")
-    Write-TextFile $fastSkill $fastText
+    Check 'validate fails on a model-invocable side-effect skill' ($LASTEXITCODE -eq 1 -and $out -match "skills/vult-ship: skills with side effects need 'disable-model-invocation: true'")
+    Write-TextFile $shipSkill $shipText
     $globalMd = Join-Path $vr 'claude\CLAUDE.md'
     $globalMdText = Read-TextFile $globalMd
-    Write-TextFile $globalMd ($globalMdText.Replace(', `/resume-project`', ''))
+    Write-TextFile $globalMd ($globalMdText.Replace('`/resume-project`', 'resume-project'))
     $out = & $ps -NoProfile -ExecutionPolicy Bypass -File (Join-Path $vr 'scripts\validate.ps1') -RepoOnly 6>&1 2>&1 | Out-String
     Check 'validate fails on a skill missing from the global CLAUDE.md' ($LASTEXITCODE -eq 1 -and $out -match 'claude/CLAUDE.md does not list /resume-project')
     Write-TextFile $globalMd $globalMdText

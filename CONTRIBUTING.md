@@ -18,7 +18,7 @@ Thanks for helping. This repository is configuration plus PowerShell scripts tha
    powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\validate.ps1 -RepoOnly
    powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\Run-Tests.ps1
    ```
-5. Update the docs when behaviour or usage changes: `README.md` (kept short: quick start, modes, skills), the page in `docs/` that covers the topic, `CHANGELOG.md` (under `## Unreleased`: Added / Changed / Fixed / Removed / Security) and `CLAUDE.md` where relevant.
+5. Update the docs when behaviour or usage changes: `README.md` (kept short: quick start, how Claude works, skills), the page in `docs/` that covers the topic, `CHANGELOG.md` (under `## Unreleased`: Added / Changed / Fixed / Removed / Security) and `CLAUDE.md` where relevant.
 6. Open a pull request that references the issue and says how you tested it, including anything you couldn't test (real installs, a fresh workstation, managed machines). The required `validate` check must pass. Maintainers merge with a merge commit.
 
 ## Your identity and data

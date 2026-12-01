@@ -11,7 +11,7 @@ Bug: $ARGUMENTS
 
 Follow the project's `CLAUDE.md` where it defines its own procedure, for example during a feature freeze.
 
-1. **Confirm the bug.** Reproduce it. If you can't, stop and say so. Record it in an issue (`/issue`) unless it's trivial.
+1. **Confirm the bug.** Reproduce it (`/vult-debug` when the cause isn't obvious). If you can't, stop and say so. Record it in an issue (`/issue`) unless it's trivial.
 2. **Pick the base.** Normally the default branch: `fix/<slug>`. If the default branch has unreleased work that mustn't ship yet, branch from the latest release tag, tell the user, and bring the fix to the default branch afterwards.
 3. **Regression test first** where practical: it fails before the fix and passes after.
 4. **Fix the root cause minimally.** No refactoring, cleanup or dependency changes unless the dependency is the bug.
