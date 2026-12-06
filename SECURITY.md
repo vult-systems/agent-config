@@ -12,7 +12,7 @@ Report privately through GitHub: on the repository's **Security** tab, choose **
 
 Include what's affected (script, setting or skill, plus version or commit), how to reproduce it, and the impact. Leave out real credentials, tokens and personal data; use placeholders.
 
-You'll get an acknowledgement within 7 days. Once a fix is ready, it ships as a release candidate and the advisory is published, with credit if you'd like it.
+You'll get an acknowledgement within 7 days. Once a fix is ready, it ships as a patch release and the advisory is published, with credit if you'd like it.
 
 ## What counts
 
