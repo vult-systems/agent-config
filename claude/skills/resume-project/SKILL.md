@@ -13,7 +13,7 @@ Stay read-only until the user agrees the next step. Fetching and fast-forwarding
 1. **Repository state.** `git status`, `git stash list`, the current branch and its last commits. Then `git fetch --prune` and ahead/behind.
    - Given a PR or branch and a clean worktree: `gh pr checkout <n>` or `git switch <branch>`. With local changes, stop and ask.
    - Fast-forward only (`git pull --ff-only`). If the branch has diverged, stop and report.
-2. **Project context.** Read the project's `CLAUDE.md` (commands, freezes, current state) and the `## Unreleased` section of `CHANGELOG.md` if there is one.
+2. **Project context.** Read the project's `CLAUDE.md` or `AGENTS.md` (commands, freezes, current state) and the `## Unreleased` section of `CHANGELOG.md` if there is one.
 3. **Handoff notes.** Read both, if they exist:
    - local: the file at `git rev-parse --git-path claude-handoff.md`;
    - remote: the newest PR comment containing `<!-- handoff -->` (`gh pr view --json number,title,state,isDraft,body,comments`), or else the linked issue's comments.

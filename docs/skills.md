@@ -12,6 +12,7 @@ There are no modes to switch. Claude chooses the workflow from the request and f
 | A bug with an obvious cause | Fixes it and shows the symptom is gone. |
 | A bug that isn't obvious, or a slowdown | Reproduces it first, then finds the root cause (`/vult-debug`). |
 | Substantial, multi-part or visual integration work | Checks the result against the approved requirements and reference designs (`/vult-verify`). |
+| A feature or a change across several files | Reviews the diff with `/code-review` before reporting it done. |
 | A consequential change (architecture, data formats, installs, security) | Investigates existing solutions, proposes a plan before editing, reviews the diff with `/code-review`. |
 | Shipping | `/vult-ship`, the release skills and the project's release procedure. |
 
@@ -27,14 +28,29 @@ These always hold:
 
 Your own text outside the managed block in your Claude home's `CLAUDE.md` can adjust this. Installs never overwrite it.
 
-## Who can run a skill
+## Instructions, skills and enforcement
 
-Skills that push, merge, tag, release or set up a repository (`/vult-ship`, `/hotfix`, `/release-candidate`, `/promote-stable`, `/handoff`, `/init-project`) run only when you type them. Typing `/vult-ship` approves its normal steps (push, PR, merge once required checks pass, branch cleanup); tags and releases are confirmed first. Claude may start `/vult-debug`, `/vult-verify`, `/issue`, `/production-audit` and `/resume-project` on its own when the task calls for them.
+The configuration works in three layers, and only the first and last can be relied on:
+
+- **Persistent instructions** (the managed `CLAUDE.md`) load in every session. Anything that must happen every time, such as verifying before claiming success, branching, asking before risky steps and reviewing features before reporting them done, is written there.
+- **Specialized skills** are optional procedures. Claude may start `/vult-debug`, `/vult-verify`, `/issue`, `/production-audit` and `/resume-project` when a task calls for one, but don't count on it: across 34 real sessions and 6,115 tool calls on one workstation, Claude started no skill on its own. Type the skill when you want its procedure. The safeguards above don't depend on skills.
+- **Deterministic enforcement** holds regardless of what Claude decides: the permission deny list in `settings.json`, branch protection and required checks on GitHub, and `validate.ps1`.
+
+User-directed workflows run only when you type them: `/prompt`, `/vult-ship`, `/hotfix`, `/release-candidate`, `/promote-stable`, `/handoff` and `/init-project`. Typing `/vult-ship` approves its normal steps (push, PR, review, squash merge once required checks pass, branch cleanup); tags and releases are confirmed first, and its review and verification steps run every time because you started it.
+
+To see how skills are actually used on your workstation, run `.\evals\Get-SkillUse.ps1` from the repository. It counts skills Claude started and commands you typed in your local session transcripts, and prints no transcript content.
+## /prompt
+
+`/prompt <rough request>` turns shorthand into a clear prompt for you to review. It reads the branch, project instructions, related issues and the code the request touches, keeps what you asked for apart from what you floated as a maybe, and adds context, scope, acceptance criteria and the considerations worth knowing first (an existing component, a native alternative, a conflict with a freeze). Small, clear requests come back nearly unchanged. It never edits anything or starts the work: run the prompt, edit it, or answer its open questions. It's optional, and most useful for substantial requests; everyday requests don't need it. Plan mode fits better when you want Claude to plan and then carry on in the same session.
+
+## Checkpoints and merging
+
+Claude works on a branch and commits each meaningful working step locally without asking, so progress survives a crash or a context reset. Nothing is pushed until `/vult-ship`, `/handoff remote` or your request. `/vult-ship` squash-merges by default, so the default branch gets one commit per PR; it keeps the individual commits with a merge commit when each one matters on its own.
 
 ## Built-in Claude Code features we rely on
 
 - **Plan mode** for consequential changes.
-- **`/code-review`** (correctness bugs, adjustable effort) and **`/security-review`** replace the old `production-reviewer` agent.
+- **`/code-review`** (correctness bugs, adjustable effort) for features, multi-file and consequential changes and in `/vult-ship`, and **`/security-review`**.
 - **`/simplify`** for cleanup of changed code.
 - **`/run`** to launch the app and see a change working.
 - **`/clear`** between unrelated tasks, after `/handoff local` if the work continues.
@@ -57,7 +73,7 @@ Routine releases go straight to stable with `/promote-stable X.Y.Z` once their c
 
 1. `/resume-project` at the start of a session to see where things stand.
 2. Ask for what you want. Track meaningful work with `/issue`; small fixes need none.
-3. `/vult-ship` to validate, open the PR, wait for the required checks and merge.
+3. `/vult-ship` to validate, review, open the PR, wait for the required checks and merge.
 4. `/handoff local` before clearing a long session, `/handoff remote` before switching machines.
 5. Release with `/promote-stable`, or `/release-candidate` first when real-environment checks are needed. A bug found in a release goes through `/hotfix`.
 
@@ -71,4 +87,4 @@ Routine releases go straight to stable with `/promote-stable X.Y.Z` once their c
 
 ## Third-party skills
 
-`/vult-debug` and `/vult-verify` are adapted from MIT-licensed skills in [obra/superpowers](https://github.com/obra/superpowers) and [mattpocock/skills](https://github.com/mattpocock/skills). Each skill folder has an `ATTRIBUTION.md` with the source, the upstream revision and the licence. Add further external skills only when a real project needs them, vendored the same way.
+`/vult-debug` and `/vult-verify` are adapted from MIT-licensed skills in [obra/superpowers](https://github.com/obra/superpowers) and [mattpocock/skills](https://github.com/mattpocock/skills). Each skill folder has an `ATTRIBUTION.md` with the source, the upstream revision and the licence. Add further external skills only when a real project needs them, vendored the same way. `/prompt` is our own; its design borrows ideas, not text, from [severity1/claude-code-prompt-improver](https://github.com/severity1/claude-code-prompt-improver) (research in the repository, few questions and only blocking ones) and darraghh1's `improve-prompt` (return the prompt, never run it).

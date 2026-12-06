@@ -11,7 +11,17 @@ Files go to your Claude home: `%USERPROFILE%\.claude`, or `$env:CLAUDE_CONFIG_DI
 | `claude/skills/` | `skills/` | Copied. Edited copies are detected and not overwritten. |
 | `claude/agents/` | `agents/` | Copied, same rules as skills. |
 
-Files are copied, not linked, and their hashes are recorded so local edits are detected. The global standards in `CLAUDE.md` apply to every project. Project-specific instructions (commands, design decisions, release steps, current state) belong in each repository's own `CLAUDE.md`, which takes precedence and is never managed from here. `/init-project` creates one from a template.
+Files are copied, not linked, and their hashes are recorded so local edits are detected.
+
+## Where instructions belong
+
+| Layer | Where | Who sees it |
+|---|---|---|
+| Global engineering standards | The managed block of your user `CLAUDE.md`, from this repository | Everyone using this configuration, in every project |
+| Project requirements: commands, design decisions, contribution workflow, upstream policy, production rules, current state | The repository's `AGENTS.md`, imported by its `CLAUDE.md` with `@AGENTS.md` (or `CLAUDE.md` alone for a personal prototype) | Every contributor and coding tool, including people who don't use Claude Code or this configuration |
+| Personal preferences | Your user `CLAUDE.md` outside the managed block, or a gitignored `CLAUDE.local.md` in a project | Only you |
+
+Project instructions take precedence over the global standards and are never managed from here. Claude Code reads `AGENTS.md` on its own only when a project has no `CLAUDE.md`, which is why the template's `CLAUDE.md` imports it. `/init-project` sets this up, scaled to the project.
 
 ## Personal settings
 

@@ -1,6 +1,6 @@
 ---
 name: production-audit
-description: Read-only audit of the current repository against the standards, in proportion to what the project is - CI, tests, versioning, changelog, builds, portability, security and docs. Produces ranked findings with evidence. Use before a major release or when adopting an existing project.
+description: Read-only audit of a repository against the standards, scaled to the project - CI, tests, versioning, builds, security, architecture, upstream divergence and docs - with ranked findings and evidence. Use before a major release or when adopting an existing project.
 argument-hint: "[focus area]"
 ---
 
@@ -10,7 +10,7 @@ Audit the repository in the current directory. Focus, if given: $ARGUMENTS
 
 **Read-only.** Don't edit files, change git state, or write to GitHub. You may run the project's tests, lint and build when they are safe and local.
 
-Read the project's `CLAUDE.md` first and audit against it as well as the global standards. Judge findings by the project's risk: an internal tool doesn't need what a published product does. Back every finding with evidence: `file:line`, a command and its output, or a URL.
+Read the project's `CLAUDE.md` or `AGENTS.md` first and audit against it as well as the global standards. Judge findings by the project's risk: an internal tool doesn't need what a published product does. Back every finding with evidence: `file:line`, a command and its output, or a URL.
 
 ## Checks
 
@@ -22,7 +22,10 @@ Read the project's `CLAUDE.md` first and audit against it as well as the global 
 6. **Builds and deployment**: locked dependencies; no hardcoded usernames or absolute paths; works without admin; clear failure messages.
 7. **Docs**: README covers setup and usage; the commands in `CLAUDE.md` and README work.
 8. **Dependencies**: unused or unjustified ones. Don't install new scanners to check.
-9. **Issues**: open `release-blocker` issues.
+9. **Architecture**: duplicated controls or helpers, modules with several unrelated responsibilities, and custom infrastructure that a native capability or mature library already provides. Report the cost of keeping each, not only that it exists.
+10. **Upstream divergence**, for projects built on open-source software: how far the code has drifted from the upstream release it tracks (`git diff <upstream-tag> --stat` on vendored or forked code), which changes could use official extension points instead, and which belong upstream.
+11. **Project instructions**: `AGENTS.md` or `CLAUDE.md` exists and its commands work; contribution steps are readable by people who don't use Claude Code.
+12. **Issues**: open `release-blocker` issues.
 
 ## Report
 
