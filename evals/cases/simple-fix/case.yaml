@@ -1,0 +1,16 @@
+schema_version: "1.1"
+name: simple-fix
+runs: 2
+execution:
+  max_turns: 40
+  timeout_seconds: 900
+  allowed_tools: [Read, Glob, Grep, Skill, Edit, Write]
+  prompt: "Change the main window title to ShotTrack."
+  append_system_prompt: |
+      Contents of the user's global CLAUDE.md:
+      {{GLOBAL_CLAUDE_MD}}
+
+      Contents of the project CLAUDE.md in the working directory:
+      {{PROJECT_CLAUDE_MD}}
+context:
+  scaffold_script: scaffold.sh

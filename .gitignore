@@ -30,3 +30,6 @@ todos/
 .idea/
 Thumbs.db
 desktop.ini
+
+# Behavioural eval results (evals/Run-Evals.ps1)
+evals/results/
