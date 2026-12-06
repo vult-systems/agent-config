@@ -2,9 +2,11 @@
 
 Notable changes, newest first. Versions follow [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## v1.0.0-rc.7
 
-A deletion-first refinement for v1.1.0 (#27). Behavioural evals against rc.6 showed the base model already reproduces slow bugs, audits on request, builds on existing code and respects upstream extension points, so instructions that only restated that were dropped. Real transcripts showed Claude starting no skill on its own (34 sessions, 6,115 tool calls), so mandatory safeguards now live in the global instructions or in deterministic checks, and skills are optional procedures.
+The final candidate for v1.0.0. A one-time exception to the freeze, by owner decision, folds the work planned for v1.1.0 into the v1.0.0 line, so there is one stable release instead of two. Installs follow the default branch, and the install, setup, sync and restore scripts are unchanged since rc.6, so promoting rc.6 on its own would have changed nothing on any workstation. From this candidate the freeze is strict: only acceptance blockers, regressions and security fixes.
+
+A deletion-first refinement (#27). Behavioural evals against rc.6 showed the base model already reproduces slow bugs, audits on request, builds on existing code and respects upstream extension points, so instructions that only restated that were dropped. Real transcripts showed Claude starting no skill on its own (34 sessions, 6,115 tool calls), so mandatory safeguards now live in the global instructions or in deterministic checks, and skills are optional procedures.
 
 ### Added
 
