@@ -26,7 +26,7 @@ param(
     [double]$MaxCostUsd = 10,
     [string]$Model = '',
     # Keep each run's trace and a list of the files it changed in its workspace
-    # (compared by hash with the fixture) under the results folder.
+    # (compared as text with the fixture) under the results folder.
     [switch]$KeepTraces
 )
 $ErrorActionPreference = 'Stop'
@@ -60,7 +60,7 @@ function Expand-Placeholder([string]$Yaml, [string]$Name, [string]$Value) {
 function New-Scaffold([string]$FixtureDir, [string]$ProjectInstructions) {
     $sb = New-Object System.Text.StringBuilder
     [void]$sb.Append("#!/usr/bin/env bash`nset -euo pipefail`n")
-    foreach ($f in @(Get-ChildItem -LiteralPath $FixtureDir -Recurse -File | Sort-Object FullName)) {
+    foreach ($f in (Get-FixtureFile $FixtureDir)) {
         $rel = $f.FullName.Substring($FixtureDir.Length + 1).Replace('\', '/')
         $text = [IO.File]::ReadAllText($f.FullName)
         if ($rel -eq 'CLAUDE.md') { $text = $ProjectInstructions }
@@ -72,16 +72,15 @@ function New-Scaffold([string]$FixtureDir, [string]$ProjectInstructions) {
     return $sb.ToString()
 }
 
-function Get-Sha256([string]$Path) {
-    $sha = [Security.Cryptography.SHA256]::Create()
-    try {
-        $s = [IO.File]::OpenRead($Path)
-        try { return [BitConverter]::ToString($sha.ComputeHash($s)) } finally { $s.Dispose() }
-    } finally { $sha.Dispose() }
+# Fixture files to bake into the scaffold: no Python caches from local runs.
+function Get-FixtureFile([string]$FixtureDir) {
+    return @(Get-ChildItem -LiteralPath $FixtureDir -Recurse -File | Where-Object {
+        $_.FullName -notmatch '[\\/]__pycache__[\\/]' -and $_.Extension -ne '.pyc'
+    } | Sort-Object FullName)
 }
 
 # Copies a kept run's trace, lists the files the run added or changed relative
-# to the fixture (by hash; nothing in the workspace is executed), and removes
+# to the fixture (compared as text; nothing in the workspace is executed), and removes
 # the kept temp folder, which Windows can't seal.
 function Save-RunEvidence([string]$TracePath, [string]$Dest) {
     $runRoot = Split-Path -Parent (Split-Path -Parent $TracePath)
@@ -102,7 +101,7 @@ function Save-RunEvidence([string]$TracePath, [string]$Dest) {
                 if ($a -ne $b) { $changes.Add("modified $rel") }
             }
         }
-        foreach ($o in @(Get-ChildItem -LiteralPath $fixtureDir -Recurse -File)) {
+        foreach ($o in (Get-FixtureFile $fixtureDir)) {
             $rel = $o.FullName.Substring($fixtureDir.Length + 1).Replace('\', '/')
             if (-not (Test-Path -LiteralPath (Join-Path $ws ($rel -replace '/', '\')))) { $changes.Add("deleted  $rel") }
         }
@@ -122,7 +121,9 @@ try {
         $zip = Join-Path $work 'src.zip'
         & git -C $repo archive --format=zip -o $zip $Ref claude
         if ($LASTEXITCODE -ne 0) { throw "git archive failed for '$Ref'" }
-        Expand-Archive -LiteralPath $zip -DestinationPath (Join-Path $work 'src')
+        # .NET directly: Expand-Archive is a script-module cmdlet that 5.1 may fail to load.
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
+        [IO.Compression.ZipFile]::ExtractToDirectory($zip, (Join-Path $work 'src'))
         $src = Join-Path (Join-Path $work 'src') 'claude'
     }
     Copy-Item -LiteralPath (Join-Path $src 'skills') -Destination (Join-Path $plugin 'skills') -Recurse

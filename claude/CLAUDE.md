@@ -45,6 +45,7 @@ For substantial new functionality or architectural changes, look for a mature li
 - Never commit or paste credentials, tokens, `.env` files, conversation history, caches or machine-specific settings such as `settings.local.json`. Don't weaken security settings or work around workstation policy; ask instead.
 - Keep changes on task. Stop when the request is done and verified; don't invent follow-up work.
 - Builds: locked toolchain and dependencies, standard user, no hardcoded usernames or absolute paths, loud failures with non-zero exit codes.
+- CI: actions pinned to commit SHAs and least-privilege `permissions:`.
 
 ## Skills
 

@@ -323,13 +323,13 @@ try {
     Write-TextFile $globalMd ($globalMdText + ("`n- padding line" * 40))
     $out = & $ps -NoProfile -ExecutionPolicy Bypass -File (Join-Path $vr 'scripts\validate.ps1') -RepoOnly 6>&1 2>&1 | Out-String
     Check 'validate fails when the global CLAUDE.md outgrows its line budget' ($LASTEXITCODE -eq 1 -and $out -match 'claude/CLAUDE.md has \d+ lines \(limit \d+\)')
+    Write-TextFile $globalMd $globalMdText
     $promptSkill = Join-Path $vr 'claude\skills\prompt\SKILL.md'
     $promptText = Read-TextFile $promptSkill
     Write-TextFile $promptSkill ($promptText -replace 'disable-model-invocation: true\r?\n', '')
     $out = & $ps -NoProfile -ExecutionPolicy Bypass -File (Join-Path $vr 'scripts\validate.ps1') -RepoOnly 6>&1 2>&1 | Out-String
     Check 'validate keeps /prompt user-invoked' ($LASTEXITCODE -eq 1 -and $out -match "skills/prompt: skills with side effects need")
     Write-TextFile $promptSkill $promptText
-    Write-TextFile $globalMd $globalMdText
     & $ps -NoProfile -ExecutionPolicy Bypass -File (Join-Path $vr 'scripts\validate.ps1') -RepoOnly | Out-Null
     Check 'validate passes again after restoring' ($LASTEXITCODE -eq 0)
 

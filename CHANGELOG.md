@@ -18,14 +18,14 @@ A deletion-first refinement for v1.1.0 (#27). Behavioural evals against rc.6 sho
 
 ### Changed
 
-- `/vult-ship` reviews every code change with `/code-review` and squash-merges by default, keeping a merge commit when each commit matters on its own.
+- `/vult-ship` reviews every code change with `/code-review` and squash-merges by default, keeping a merge commit when each commit matters on its own. `CONTRIBUTING.md` says the same.
 - Skills and docs read the project's `AGENTS.md` as well as `CLAUDE.md`, and the docs explain where global standards, project requirements and personal preferences belong, and which safeguards are instructions, skills or enforcement.
 - The README no longer says Claude starts the engineering skills on its own; type them when you want them.
 - Re-validated on Claude Code 2.1.337, with its new built-in command names reserved.
 
 ### Removed
 
-- From the managed `CLAUDE.md`: the retired-mode note, the release and CI conventions (they live in the release skills, `/production-audit` and the `/init-project` template), and the pointer to `/vult-verify` that never triggered it. The rule to run the check behind every claim stays.
+- From the managed `CLAUDE.md`: the retired-mode note, the release conventions and the CI gate-job convention (they live in the release skills, `/production-audit` and the `/init-project` template), and the pointer to `/vult-verify` that never triggered it. The rule to run the check behind every claim stays, and so do the CI safeguards (pinned actions, least-privilege permissions) and the rule against moving tags or replacing release assets.
 
 ### Fixed
 

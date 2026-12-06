@@ -28,7 +28,7 @@ $auto = @{}
 $typed = @{}
 $toolUses = 0
 foreach ($f in $files) {
-    foreach ($m in (Select-String -LiteralPath $f.FullName -Pattern '"type":"tool_use","id":"[^"]+","name":"([A-Za-z_]+)"(,"input":\{"skill":"([^"]+)")?' -AllMatches)) {
+    foreach ($m in (Select-String -LiteralPath $f.FullName -Pattern '"type":"tool_use","id":"[^"]+","name":"([^"]+)"(,"input":\{"skill":"([^"]+)")?' -AllMatches)) {
         foreach ($g in $m.Matches) {
             $toolUses++
             if ($g.Groups[1].Value -eq 'Skill' -and $g.Groups[3].Success) { $k = $g.Groups[3].Value; $auto[$k] = 1 + [int]$auto[$k] }

@@ -39,6 +39,7 @@ The configuration works in three layers, and only the first and last can be reli
 User-directed workflows run only when you type them: `/prompt`, `/vult-ship`, `/hotfix`, `/release-candidate`, `/promote-stable`, `/handoff` and `/init-project`. Typing `/vult-ship` approves its normal steps (push, PR, review, squash merge once required checks pass, branch cleanup); tags and releases are confirmed first, and its review and verification steps run every time because you started it.
 
 To see how skills are actually used on your workstation, run `.\evals\Get-SkillUse.ps1` from the repository. It counts skills Claude started and commands you typed in your local session transcripts, and prints no transcript content.
+
 ## /prompt
 
 `/prompt <rough request>` turns shorthand into a clear prompt for you to review. It reads the branch, project instructions, related issues and the code the request touches, keeps what you asked for apart from what you floated as a maybe, and adds context, scope, acceptance criteria and the considerations worth knowing first (an existing component, a native alternative, a conflict with a freeze). Small, clear requests come back nearly unchanged. It never edits anything or starts the work: run the prompt, edit it, or answer its open questions. It's optional, and most useful for substantial requests; everyday requests don't need it. Plan mode fits better when you want Claude to plan and then carry on in the same session.

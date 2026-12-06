@@ -47,7 +47,7 @@ Shared tools add:
 - The Contributing section: branches, PRs, required checks, review.
 - Labels, skipping any that exist: `bug`, `enhancement`, `documentation`, `tech-debt`, `release-blocker` (`gh label create <name>`).
 
-Production projects add:
+Production projects add, on top of the shared-tool items:
 - The Production section: environments, the deployment and configuration tooling used, who may deploy, health checks and rollback.
 - `.env.example` naming each required setting without values. Secrets come from the environment or a secret store.
 

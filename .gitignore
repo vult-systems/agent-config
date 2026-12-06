@@ -31,5 +31,7 @@ todos/
 Thumbs.db
 desktop.ini
 
-# Behavioural eval results (evals/Run-Evals.ps1)
+# Behavioural eval results (evals/Run-Evals.ps1) and fixture test caches
 evals/results/
+__pycache__/
+*.pyc
