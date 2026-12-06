@@ -2,6 +2,12 @@
 
 Notable changes, newest first. Versions follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Changed
+
+- `/prompt` also considers whether independent delegation (subagents) would improve research, context efficiency, implementation or verification, when the work partitions without coordination overhead. It stays an optional consideration for the user to accept, based on a transcript audit of subagent use.
+
 ## v1.0.0
 
 The first stable release. It contains everything in the release candidates below plus the changes listed here, which were planned as v1.1.0 and folded into v1.0.0 by owner decision, so there is one stable release instead of two. Installs follow the default branch, and the install, setup, sync and restore scripts are unchanged since rc.6. The remaining manual acceptance checks from #2 run after release in #28, by owner decision; regressions get patch releases.
