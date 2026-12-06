@@ -43,10 +43,13 @@ function Fail([string]$m) { Write-CcFail $m; $script:failures++ }
 function Warn([string]$m) { Write-CcWarn $m; $script:warnings++ }
 
 $expectedSkills = @('vult-debug', 'vult-verify', 'init-project', 'production-audit', 'issue', 'hotfix', 'vult-ship',
-    'release-candidate', 'promote-stable', 'handoff', 'resume-project')
-# Skills that commit, push, merge, tag, release or change repository setup run
-# only when the user types them: Claude must never invoke one on its own.
-$userOnlySkills = @('vult-ship', 'hotfix', 'release-candidate', 'promote-stable', 'handoff', 'init-project')
+    'release-candidate', 'promote-stable', 'handoff', 'resume-project', 'prompt')
+# Skills that commit, push, merge, tag, release or change repository setup, and
+# user-directed workflows such as /prompt, run only when the user types them:
+# Claude must never invoke one on its own.
+$userOnlySkills = @('vult-ship', 'hotfix', 'release-candidate', 'promote-stable', 'handoff', 'init-project', 'prompt')
+# The managed CLAUDE.md loads in every session of every project; keep it short.
+$maxGlobalLines = 65
 
 # Built-in Claude Code command names and aliases a skill must not reuse, or one
 # of them may shadow the other (#3). Collected on Claude Code 2.1.332 from a
@@ -64,7 +67,10 @@ $reservedNames = @(
     'ultrareview', 'update-config', 'upgrade', 'usage', 'verify', 'vim',
     # Added from Claude Code 2.1.333's headless command list.
     'auto-mode-setup', 'design-sync', 'extra-usage', 'heapdump', 'list-agents',
-    'run-skill-generator', 'team-onboarding', 'usage-credits')
+    'run-skill-generator', 'team-onboarding', 'usage-credits',
+    # Added from Claude Code 2.1.337's headless command list.
+    'claude-api', 'claude-approvals', 'dataviz', 'design-consent', 'design-revoke',
+    'fewer-permission-prompts', 'plugin-authoring', 'workflow-authoring', 'workflow-launch-exec')
 
 function Get-Frontmatter([string]$Path) {
     $lines = (ConvertTo-Lf (Read-TextFile $Path)) -split "`n"
@@ -115,12 +121,16 @@ foreach ($dir in @(Get-ChildItem -LiteralPath $skillsDir -Directory)) {
     if ($reservedNames -contains $dir.Name) { Fail "skills/$($dir.Name): conflicts with a built-in Claude Code command; rename it" }
     if (-not $fm['description']) { Fail "skills/$($dir.Name): description is empty" }
     if ($userOnlySkills -contains $dir.Name -and $fm['disable-model-invocation'] -ne 'true') {
-        Fail "skills/$($dir.Name): skills with side effects need 'disable-model-invocation: true'"
+        Fail "skills/$($dir.Name): skills with side effects need 'disable-model-invocation: true' (as do user-directed workflows)"
     }
 }
 # Every shipped skill is documented where users and Claude look for it.
 $globalText = Read-TextFile (Join-Path $sourceDir 'CLAUDE.md')
 $readmeText = Read-TextFile (Join-Path $repo 'README.md')
+$globalLines = @((ConvertTo-Lf $globalText).TrimEnd("`n") -split "`n").Count
+if ($globalLines -gt $maxGlobalLines) {
+    Fail "claude/CLAUDE.md has $globalLines lines (limit $maxGlobalLines); move procedure into the skill that uses it"
+}
 foreach ($s in $expectedSkills) {
     if ($globalText -notmatch ('`/' + [regex]::Escape($s) + '`')) { Fail "claude/CLAUDE.md does not list /$s" }
     if ($readmeText -notmatch ('\| `/' + [regex]::Escape($s) + '`')) { Fail "README.md skill table does not list /$s" }

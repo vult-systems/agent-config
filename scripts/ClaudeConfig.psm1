@@ -14,7 +14,7 @@
 
 Set-StrictMode -Version 2.0
 
-$script:TestedClaudeVersion = '2.1.332'
+$script:TestedClaudeVersion = '2.1.337'
 $script:StateFileName = 'claude-config.state.json'
 $script:BackupManifestName = 'claude-config-backup.json'
 $script:BlockBegin = '<!-- BEGIN claude-config: managed block, edit it in the claude-config repo -->'

@@ -41,7 +41,7 @@ Ask in plain words. Claude matches the rigor to the risk: a visual tweak gets a 
 
 ## Skills
 
-**Engineering** (Claude also uses these on its own when the task calls for them)
+**Engineering**
 
 | Skill | What it does | Example |
 |---|---|---|
@@ -52,7 +52,8 @@ Ask in plain words. Claude matches the rigor to the risk: a visual tweak gets a 
 
 | Skill | What it does | Example |
 |---|---|---|
-| `/init-project` | Adds a project `CLAUDE.md`, changelog, version file, CI and labels without overwriting anything. | `/init-project Maya shelf tools in Python` |
+| `/prompt` | Turns a rough request into a clear prompt grounded in the repository, for you to review, edit and run. Reads the code; never starts the work. | `/prompt add a folder watcher so new renders show up` |
+| `/init-project` | Adds project instructions (`AGENTS.md` for every contributor, `CLAUDE.md` for Claude), changelog, version file, CI and labels, scaled to the project and without overwriting anything. Covers projects built on open-source upstreams. | `/init-project Maya shelf tools in Python` |
 | `/issue` | Checks for duplicates, then files a well-formed bug, feature, tech-debt or acceptance issue. | `/issue playblast export ignores frame range` |
 | `/production-audit` | Read-only audit of a repository against the standards, with ranked findings. | `/production-audit tests` |
 
@@ -72,7 +73,7 @@ Ask in plain words. Claude matches the rigor to the risk: a visual tweak gets a 
 | `/handoff` | `local`: saves a note for a context reset on this machine, pushing nothing. `remote` (the default): pushes the branch and posts the note on its draft PR for another workstation. | `/handoff local finish the export dialog` |
 | `/resume-project` | Checks the repository state, reads the project notes and the newest local or remote handoff, and lists next steps. | `/resume-project` |
 
-Skills that push, merge, tag or release only run when you type them. Typing `/vult-ship` approves its push, PR and merge; tags and releases are confirmed first. Planning, code review, simplification and launching the app use Claude Code's built-ins: plan mode, `/code-review`, `/security-review`, `/simplify` and `/run`.
+The engineering skills are optional procedures: Claude may start them when a task calls for one, but type them when you want them. The safeguards that must always hold are in the global instructions and settings, not in skills ([how this works](docs/skills.md#instructions-skills-and-enforcement)). `/prompt` and the skills that push, merge, tag or release only run when you type them. Typing `/vult-ship` approves its push, PR and merge; tags and releases are confirmed first. Planning, code review, simplification and launching the app use Claude Code's built-ins: plan mode, `/code-review`, `/security-review`, `/simplify` and `/run`.
 
 ## Documentation
 

@@ -284,9 +284,19 @@ try {
     Write-Host '== validate rejects skills named after built-in commands (#3)'
     $vr = Join-Path $work 'validate-repo'
     New-Item -ItemType Directory -Path $vr | Out-Null
-    foreach ($item in @(Get-ChildItem -LiteralPath $repoRoot -Force | Where-Object { $_.Name -ne '.git' })) {
-        Copy-Item -LiteralPath $item.FullName -Destination $vr -Recurse
+    # Copy only what git would publish (tracked, plus untracked files that aren't
+    # ignored), as CI sees it: local ignored files such as eval results must not
+    # reach validate's content checks.
+    $published = Invoke-Git -RepoRoot $repoRoot -Arguments @('ls-files', '--cached', '--others', '--exclude-standard')
+    foreach ($rel in @($published.Output | Where-Object { $_ })) {
+        $srcFile = Join-Path $repoRoot (ConvertTo-NativeRel $rel)
+        if (-not (Test-Path -LiteralPath $srcFile -PathType Leaf)) { continue }
+        $dstFile = Join-Path $vr (ConvertTo-NativeRel $rel)
+        $dstDir = Split-Path -Parent $dstFile
+        if (-not (Test-Path -LiteralPath $dstDir)) { New-Item -ItemType Directory -Path $dstDir -Force | Out-Null }
+        Copy-Item -LiteralPath $srcFile -Destination $dstFile
     }
+    Check 'the validate copy leaves out gitignored files' (-not (Test-Path -LiteralPath (Join-Path $vr 'evals\results')))
     $ps = (Get-Process -Id $PID).Path
     & $ps -NoProfile -ExecutionPolicy Bypass -File (Join-Path $vr 'scripts\validate.ps1') -RepoOnly | Out-Null
     Check 'validate passes on a clean copy' ($LASTEXITCODE -eq 0)
@@ -310,7 +320,16 @@ try {
     Write-TextFile $globalMd ($globalMdText.Replace('`/resume-project`', 'resume-project'))
     $out = & $ps -NoProfile -ExecutionPolicy Bypass -File (Join-Path $vr 'scripts\validate.ps1') -RepoOnly 6>&1 2>&1 | Out-String
     Check 'validate fails on a skill missing from the global CLAUDE.md' ($LASTEXITCODE -eq 1 -and $out -match 'claude/CLAUDE.md does not list /resume-project')
+    Write-TextFile $globalMd ($globalMdText + ("`n- padding line" * 40))
+    $out = & $ps -NoProfile -ExecutionPolicy Bypass -File (Join-Path $vr 'scripts\validate.ps1') -RepoOnly 6>&1 2>&1 | Out-String
+    Check 'validate fails when the global CLAUDE.md outgrows its line budget' ($LASTEXITCODE -eq 1 -and $out -match 'claude/CLAUDE.md has \d+ lines \(limit \d+\)')
     Write-TextFile $globalMd $globalMdText
+    $promptSkill = Join-Path $vr 'claude\skills\prompt\SKILL.md'
+    $promptText = Read-TextFile $promptSkill
+    Write-TextFile $promptSkill ($promptText -replace 'disable-model-invocation: true\r?\n', '')
+    $out = & $ps -NoProfile -ExecutionPolicy Bypass -File (Join-Path $vr 'scripts\validate.ps1') -RepoOnly 6>&1 2>&1 | Out-String
+    Check 'validate keeps /prompt user-invoked' ($LASTEXITCODE -eq 1 -and $out -match "skills/prompt: skills with side effects need")
+    Write-TextFile $promptSkill $promptText
     & $ps -NoProfile -ExecutionPolicy Bypass -File (Join-Path $vr 'scripts\validate.ps1') -RepoOnly | Out-Null
     Check 'validate passes again after restoring' ($LASTEXITCODE -eq 0)
 

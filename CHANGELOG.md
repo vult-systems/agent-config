@@ -2,7 +2,36 @@
 
 Notable changes, newest first. Versions follow [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## v1.0.0
+
+The first stable release. It contains everything in the release candidates below plus the changes listed here, which were planned as v1.1.0 and folded into v1.0.0 by owner decision, so there is one stable release instead of two. Installs follow the default branch, and the install, setup, sync and restore scripts are unchanged since rc.6. The remaining manual acceptance checks from #2 run after release in #28, by owner decision; regressions get patch releases.
+
+A deletion-first refinement (#27). Behavioural evals against rc.6 showed the base model already reproduces slow bugs, audits on request, builds on existing code and respects upstream extension points, so instructions that only restated that were dropped. Real transcripts showed Claude starting no skill on its own (34 sessions, 6,115 tool calls), so mandatory safeguards now live in the global instructions or in deterministic checks, and skills are optional procedures.
+
+### Added
+
+- `/prompt <rough request>`: turns shorthand into a clear prompt for review, grounded in the repository (branch, project instructions, related issues, existing code). It keeps requirements apart from suggestions, scales its depth to the request, adds scope, acceptance criteria and the considerations worth knowing first, and never edits anything or starts the work. Typed by the user only.
+- Standing permission for local checkpoint commits: Claude works on a branch and commits each meaningful working step without asking. Pushing still goes through `/vult-ship`, `/handoff remote` or an explicit request.
+- Global standards: features and multi-file changes get `/code-review` before Claude reports them done. Provisional: a two-week observation with `Get-SkillUse` decides whether it stays.
+- `/init-project` scales to the project (personal prototype, shared tool, production) and covers projects built on open-source upstreams. Shared projects get an `AGENTS.md` that contributors without Claude Code can read, imported by `CLAUDE.md`, plus Contributing, Production and Upstream sections where they apply, and `.env.example` for production configuration.
+- `/production-audit` checks architecture (duplicated controls, overloaded modules, custom infrastructure a mature library already provides), upstream divergence and project instructions.
+- `evals/`: optional behavioural eval cases for `claude plugin eval`, run manually with `Run-Evals.ps1` (`-Ref` compares against an earlier version, `-KeepTraces` keeps traces and workspace changes), and `Get-SkillUse.ps1`, which counts skill use in local transcripts.
+- `validate.ps1` keeps the managed `CLAUDE.md` within 65 lines.
+
+### Changed
+
+- `/vult-ship` reviews every code change with `/code-review` and squash-merges by default, keeping a merge commit when each commit matters on its own. `CONTRIBUTING.md` says the same.
+- Skills and docs read the project's `AGENTS.md` as well as `CLAUDE.md`, and the docs explain where global standards, project requirements and personal preferences belong, and which safeguards are instructions, skills or enforcement.
+- The README no longer says Claude starts the engineering skills on its own; type them when you want them.
+- Re-validated on Claude Code 2.1.337, with its new built-in command names reserved.
+
+### Removed
+
+- From the managed `CLAUDE.md`: the retired-mode note, the release conventions and the CI gate-job convention (they live in the release skills, `/production-audit` and the `/init-project` template), and the pointer to `/vult-verify` that never triggered it. The rule to run the check behind every claim stays, and so do the CI safeguards (pinned actions, least-privilege permissions) and the rule against moving tags or replacing release assets.
+
+### Fixed
+
+- The regression tests copied gitignored local files (such as eval results) into their scratch repository, where validate's content checks failed on them. They now copy only what git would publish.
 
 ## v1.0.0-rc.6
 
