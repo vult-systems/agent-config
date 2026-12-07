@@ -68,6 +68,13 @@ Use an empty argument list or put notes after `local` or `remote`. Any other fir
 
 For the Codex pilot, copy only the [handoff](../claude/skills/handoff/) and [resume-project](../claude/skills/resume-project/) directories into the disposable project's `.agents/skills/` before starting Codex. Keep the whole handoff folder so its invocation policy travels with it. Then use `$handoff` or `$handoff local <notes>`. Both clients use the same Markdown format and Git metadata filename. Each client keeps its own session history.
 
+### Windows acceptance and inspection limits
+
+The signed-in Claude → Codex → Claude fixture round trip passed. The receiving sessions recovered the repository context, approved decisions, pending verification and outstanding work. Claude selected the newer pasted Codex note over the saved note. The Git and worktree snapshot and the hash of Claude's saved note were unchanged.
+
+- Codex listed `.claude/settings.local.json` as untracked when it could not read the global Git ignore configuration. Treat this as the result for the visible configuration and keep the file out of staging.
+- Codex reported a linked worktree as prunable. Claude subsequently confirmed the worktree was healthy. Restricted filesystem visibility is a possible explanation. Report the discrepancy and confirm the worktree from a terminal with the intended access before considering cleanup.
+
 ## Releases
 
 Routine releases go straight to stable with `/promote-stable X.Y.Z` once their changes are validated. Use `/release-candidate` when a release needs checks in a real environment first (new workstations, hardware, managed machines), run the acceptance checklist, then `/promote-stable vX.Y.Z-rc.N`. The version bump and changelog can go in the work's own PR, and the release skills skip their release PR when they find it already done.
