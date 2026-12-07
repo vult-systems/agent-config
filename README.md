@@ -1,6 +1,6 @@
 # claude-config
 
-Shared Claude Code configuration for Windows workstations. It installs a short set of development standards, workflow skills and security safeguards into your Claude Code user folder, and keeps every workstation in sync from one Git repository.
+Shared development standards and skills for Windows workstations using Claude Code or Codex. Claude setup installs the Claude configuration and safeguards. Codex users can opt into the shared standards and five skills with the [Codex sync](docs/configuration.md#codex-instructions-pilot).
 
 - Works as a standard user: no admin rights, no execution policy changes.
 - Safe to rerun. Your own settings and edits are kept, and anything replaced is backed up first.

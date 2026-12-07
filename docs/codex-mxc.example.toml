@@ -1,0 +1,27 @@
+# Example for a disposable Windows fixture. Select this deliberately.
+approval_policy = "on-request"
+approvals_reviewer = "user"
+cli_auth_credentials_store = "file"
+default_permissions = "fixture"
+web_search = "disabled"
+
+[windows]
+sandbox = "mxc"
+
+[permissions.fixture]
+extends = ":workspace"
+
+[permissions.fixture.filesystem]
+":root" = "deny"
+":minimal" = "read"
+glob_scan_max_depth = 6
+
+[permissions.fixture.filesystem.":workspace_roots"]
+"." = "write"
+"**/.env" = "deny"
+"**/.env.*" = "deny"
+"**/*.pem" = "deny"
+".ssh" = "deny"
+
+[permissions.fixture.network]
+enabled = false

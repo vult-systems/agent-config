@@ -6,6 +6,8 @@ Notable changes, newest first. Versions follow [Semantic Versioning](https://sem
 
 ### Added
 
+- Opt-in Codex sync and rollback for the shared standards, handoff and resume, and the verification, debugging and production-audit skills.
+
 - Canonical project instructions in `AGENTS.md` and one source for workstation engineering standards, with Claude's managed block and opt-in Codex instructions.
 - An opt-in, ignored note per worktree that carries handoffs and substantial-task checkpoints. Resume reconciles it with current changes when a session ends unexpectedly.
 

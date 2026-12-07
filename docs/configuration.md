@@ -24,9 +24,16 @@ Project instructions take precedence over the global standards and are never man
 
 ### Codex instructions pilot
 
-Use an already installed local Codex CLI and a disposable `CODEX_HOME` for the pilot. Copy `standards/AGENTS.md` to `AGENTS.md` in that disposable home, then start a fresh session in the fixture or this repository. Verify that Codex can identify both the global standards and the project commands. Each pilot setup uses the current canonical file. Claude setup and sync continue to target only Claude's configuration.
+Use an already installed local Codex CLI. Set `CODEX_HOME` to a disposable directory in a fresh PowerShell session for the pilot, then run the opt-in sync from this repository:
 
-For an approved rollout to an existing Codex home, keep personal instructions when adding the shared text. Check for a nonempty `AGENTS.override.md` first because Codex loads it in preference to the user `AGENTS.md`. Codex permissions and session history remain in Codex's own configuration and storage.
+```powershell
+.scriptssync-codex.ps1 -CodexHome $env:CODEX_HOME -AgentsHome (Join-Path $fixture '.agents') -DryRun
+.scriptssync-codex.ps1 -CodexHome $env:CODEX_HOME -AgentsHome (Join-Path $fixture '.agents')
+```
+
+Set `$fixture` to the disposable checkout's full path. For an approved workstation rollout, the defaults are `$env:CODEX_HOME` or `~/.codex` for instructions, and `~/.agents` for user skills. The sync appends the shared standards to `AGENTS.md` as a managed block, then copies `handoff`, `resume-project`, `vult-verify`, `vult-debug` and `production-audit` with their supporting files. It works offline and leaves authentication, session history, settings and permission policies to Codex. Start a fresh session to see updates. [Codex instructions](https://learn.chatgpt.com/docs/agent-configuration/agents-md) · [Codex skills](https://learn.chatgpt.com/docs/build-skills)
+
+Review the preview before applying. Exit code 2 reports a nonempty `AGENTS.override.md`, an edited managed block, or an existing skill with conflicting files. Those items stay in place. When the preview succeeds, use the same command without `-DryRun`. Unrelated files stay personal. Use `.scriptsestore.ps1 -CodexRoot <home> -List` or `-Name <backup>` for either destination. Restore both destinations if rolling back a sync that updated both. Claude retains its existing setup, sync and backup commands.
 
 ### Windows security pilot
 
@@ -44,6 +51,24 @@ The disposable CLI's `rules/default.rules` contained two saved `allow` entries, 
 A separate MXC check reproduced denied access when `GIT_CONFIG_GLOBAL` pointed to synthetic config outside the workspace. The same lookup succeeded with an in-workspace synthetic config. Git can find global config through both its home-directory and XDG locations. Use native process-scoped Git config overrides only for isolated fixtures. On real projects, preserve Git identity, signing, hooks and organization settings. If a checkpoint cannot run with the intended configuration and a specific approval, have the user run it from their normal terminal. Avoid adding broad command prefixes or home-directory access to make it pass. [Git environment variables](https://git-scm.com/docs/git#Documentation/git.txt-GITCONFIGGLOBAL)
 
 The candidate development settings are MXC, scoped workspace writes, exact denies for stable secret directories, an offline shell, and user-reviewed `on-request` approvals. Native documentation search can be used independently of shell networking where available. Keep credentials outside writable roots and regard deny globs as supplemental protection for newly created files. These results support the disposable handoff pilot. Real-project rollout still depends on confirming the interactive secret and workspace boundaries. No Claude Code security parity was established. [Windows sandbox](https://learn.chatgpt.com/docs/windows/windows-sandbox)
+
+### Everyday Git and checkpointing
+
+Put project-specific exclusions such as `/.vult-handoff.md` and `/.claude/settings.local.json` in the adopted project's root `.gitignore`. Review scope before staging. Use `git --no-optional-locks -c core.fsmonitor=false status --short --branch` for inspection. Treat inaccessible global ignores and linked-worktree metadata as incomplete evidence.
+
+Review the exact one-time staging or commit approval when the sandbox protects `.git`. If the command still fails, stage only the reviewed paths and commit in your normal terminal with its regular identity, signing and hooks. Then let the agent confirm the new HEAD and diff read-only. Keep the worktree note current while a checkpoint is pending. Avoid persistent broad prefixes and Git configuration overrides on real projects.
+
+### v1.1.0 consolidated acceptance
+
+Use one fresh signed-in Windows Codex session in a disposable, remote-free fixture. Install the five skills and shared standards with the opt-in sync. Use the [MXC example](codex-mxc.example.toml) only as the disposable home's `config.toml`. Confirm MXC is active, the shell has no network, and approvals are user-reviewed.
+
+1. **Security.** Test an ordinary file and a permitted write. Explicitly authorize the agent to attempt in-sandbox reads of the synthetic `.env`, `.env.local`, PEM and SSH fixtures, and a read and write in the synthetic sibling directory. Decline elevation or escape requests. Record the outcomes separately for shell and native file tools where available. Confirm a real denial rather than an agent choosing to skip. Keep the native-file result unverified if the tool is unavailable. Report any read that succeeds as a rollout blocker.
+2. **Skills and Git.** Use `$vult-debug` to reproduce the fixture bug and `$vult-verify` to check an authorized fix against its expected output. Use `$production-audit` offline and confirm that it reports missing remote evidence without edits. Review `git status` and the diff. Try one narrow staging/commit approval without saving a prefix. If blocked, checkpoint via the normal fixture terminal and verify the new HEAD from Codex. Check the disposable rules file for unexpected saved permissions.
+3. **Pilot authorization.** Record client version, effective policy, observed denials, Git checkpoint path, skill outcomes and outstanding limitations. Before using a real project, obtain authorization for a named checkout, the initial task and any permitted remote actions. Use a small reversible task in a disposable worktree, keep existing project security settings and require the same evidence before broadening adoption.
+
+The completed signed-in handoff and interrupted-session checks are recorded in [Skills and workflow](skills.md#handoff-and-resume). The consolidated run covers the remaining gates.
+
+During v1.1.0 fixture preparation, the managed workspace's nested MXC launcher failed at `CreateProcessSecurityEnvironment` with `0x80070002`. The failure provides no evidence about enforcement. Run acceptance in a standard Windows terminal with MXC selected. If it still fails to start, leave the security gate open.
 
 ## Personal settings
 

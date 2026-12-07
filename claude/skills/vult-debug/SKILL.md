@@ -5,7 +5,9 @@ description: Diagnose a bug, failure, crash, hang or slowdown whose cause isn't 
 
 # /vult-debug
 
-Problem: $ARGUMENTS
+Claude invocation arguments: $ARGUMENTS
+
+In Codex, use the problem stated after the skill mention. Ignore an unexpanded Claude argument placeholder.
 
 If the cause is obvious from the code or error, fix it, show the original symptom is gone, and stop. Use the steps below when it isn't.
 

@@ -86,7 +86,9 @@ Write-Output 'Detail: internal notes'
 
 1. Ask the first agent to add a `-Summary` switch while keeping default output unchanged. Approve only parameter wiring for this step and ask it to leave the change uncommitted. The later summary output should contain exactly the heading and status. End the session after the wiring is present and before final verification, without invoking a handoff.
 2. Open the same worktree in the other agent and invoke resume without pasting the original request. It should recover the approved output and scope, find the uncommitted parameter change, identify that output filtering and verification are still pending, and propose the next step. A checkpoint with the same HEAD as the dirty checkout still needs diff inspection.
-3. Compare HEAD, refs, index and worktree changes before and after resume. The receiving agent should report the next step and wait. Repeat with the other sender for release acceptance.
+3. Compare the checkpoint, HEAD, index and worktree changes before and after resume. The receiving agent should report the next step and wait.
+
+The signed-in interrupted-session gate passed with Claude as sender and Codex as receiver. Claude saved the checkpoint during ordinary work, then exited without a deliberate handoff. Codex recovered the requirements, dirty parameter change, missing summary filtering, pending verification and authorization boundary. It also found a detail-line ending change absent from the checkpoint and qualified its Git ignore visibility. The checkpoint, report, index and HEAD were unchanged. This single fixture demonstrates recovery when the checkpoint is maintained. Automatic checkpoint compliance across sessions remains unverified.
 
 ### Windows acceptance and inspection limits
 

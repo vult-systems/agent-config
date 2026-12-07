@@ -309,6 +309,74 @@ try {
         $env:CLAUDE_CONFIG_DIR = $oldHome
     }
 
+    Write-Host '== opt-in Codex sync and restore'
+    $sb = New-Sandbox 'codex'
+    Copy-Item -LiteralPath $scripts -Destination $sb.Repo -Recurse
+    $codexHome = Join-Path (Split-Path -Parent $sb.Repo) 'codex-home'
+    $agentsHome = Join-Path (Split-Path -Parent $sb.Repo) 'agents-home'
+    $ps = (Get-Process -Id $PID).Path
+    $codexArgs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $sb.Repo 'scripts\sync-codex.ps1'),
+        '-CodexHome', $codexHome, '-AgentsHome', $agentsHome)
+    $scope = 'claude-config-codex'
+    & $ps @codexArgs -DryRun | Out-Null
+    Check 'Codex preview creates neither home' ($LASTEXITCODE -eq 0 -and -not (Test-Path $codexHome) -and -not (Test-Path $agentsHome))
+    $personal = "# Personal instructions`nKeep this.`n"
+    $instructions = Join-Path $codexHome 'AGENTS.md'
+    $settings = Join-Path $codexHome 'config.toml'
+    $unrelated = Join-Path $agentsHome 'skills\personal\SKILL.md'
+    Write-TextFile $instructions $personal
+    Write-TextFile $settings 'personal settings'
+    Write-TextFile $unrelated 'personal skill'
+    & $ps @codexArgs | Out-Null
+    Check 'Codex fresh sync succeeds' ($LASTEXITCODE -eq 0)
+    $initialInstructions = Read-TextFile $instructions
+    $initialBlock = Get-ManagedBlock $initialInstructions
+    Check 'Codex gets canonical instructions and keeps the personal text' (
+        (ConvertTo-Lf $initialBlock).TrimEnd() -ceq (ConvertTo-Lf (Read-TextFile (Join-Path $sb.Repo 'standards\AGENTS.md'))).TrimEnd() -and
+        $initialInstructions.StartsWith($personal.TrimEnd()))
+    $skills = @(Get-ChildItem -LiteralPath (Join-Path $agentsHome 'skills') -Directory | Select-Object -ExpandProperty Name)
+    Check 'only the five approved skills are added' ($skills.Count -eq 6 -and
+        @('handoff', 'resume-project', 'vult-verify', 'vult-debug', 'production-audit', 'personal').Where({ $_ -notin $skills }).Count -eq 0)
+    Check 'Codex keeps skill attribution and handoff policy' ((Test-Path (Join-Path $agentsHome 'skills\vult-verify\ATTRIBUTION.md')) -and
+        (Test-Path (Join-Path $agentsHome 'skills\handoff\agents\openai.yaml')))
+    & $ps @codexArgs | Out-Null
+    Check 'repeat Codex sync creates no backup' ($LASTEXITCODE -eq 0 -and
+        @(Get-Backups $codexHome $scope).Count -eq 1 -and @(Get-Backups $agentsHome $scope).Count -eq 1)
+
+    $debugSkill = Join-Path $agentsHome 'skills\vult-debug\SKILL.md'
+    $debugText = Read-TextFile $debugSkill
+    Write-TextFile $debugSkill ($debugText + "`nLocal debug edit.`n")
+    Write-TextFile $instructions (Set-ManagedBlock $initialInstructions ($initialBlock.TrimEnd() + "`nLocal block edit."))
+    & $ps @codexArgs | Out-Null
+    Check 'Codex sync preserves managed-block and skill edits' ($LASTEXITCODE -eq 2 -and
+        (Read-TextFile $instructions) -match 'Local block edit' -and (Read-TextFile $debugSkill) -match 'Local debug edit')
+    Write-TextFile $instructions $initialInstructions
+    Write-TextFile $debugSkill $debugText
+    $override = Join-Path $codexHome 'AGENTS.override.md'
+    Write-TextFile $override 'Personal override'
+    $standards = Join-Path $sb.Repo 'standards\AGENTS.md'
+    Write-TextFile $standards ((Read-TextFile $standards) + "`nNew shared rule.`n")
+    & $ps @codexArgs | Out-Null
+    Check 'Codex sync reports a user override without editing it or AGENTS.md' ($LASTEXITCODE -eq 2 -and
+        (Read-TextFile $override) -ceq 'Personal override' -and (Read-TextFile $instructions) -ceq $initialInstructions)
+    Remove-Item -LiteralPath $override
+    $debugSource = RepoFile $sb 'skills/vult-debug/SKILL.md'
+    Write-TextFile $debugSource ($debugText + "`nUpdated debug skill.`n")
+    & $ps @codexArgs | Out-Null
+    Check 'Codex sync updates both managed destinations' ($LASTEXITCODE -eq 0 -and
+        (Read-TextFile $instructions) -match 'New shared rule' -and (Read-TextFile $debugSkill) -match 'Updated debug skill')
+    $restore = Join-Path $sb.Repo 'scripts\restore.ps1'
+    & $ps -NoProfile -ExecutionPolicy Bypass -File $restore -CodexRoot $codexHome -Latest | Out-Null
+    Check 'Codex instructions restore reinstates previous block' ($LASTEXITCODE -eq 0 -and (Read-TextFile $instructions) -ceq $initialInstructions)
+    & $ps -NoProfile -ExecutionPolicy Bypass -File $restore -CodexRoot $agentsHome -Latest | Out-Null
+    Check 'Codex skills restore reinstates previous skill and preserves personal files' ($LASTEXITCODE -eq 0 -and
+        (Read-TextFile $debugSkill) -ceq $debugText -and (Read-TextFile $unrelated) -ceq 'personal skill' -and
+        (Read-TextFile $settings) -ceq 'personal settings')
+    & $ps @codexArgs | Out-Null
+    Check 'Codex sync updates cleanly after restore' ($LASTEXITCODE -eq 0 -and
+        (Read-TextFile $instructions) -match 'New shared rule' -and (Read-TextFile $debugSkill) -match 'Updated debug skill')
+    Check 'Codex sync leaves the disposable Claude home absent' (-not (Test-Path $sb.Home))
+
     Write-Host '== validate rejects skills named after built-in commands (#3)'
     $vr = Join-Path $work 'validate-repo'
     New-Item -ItemType Directory -Path $vr | Out-Null
