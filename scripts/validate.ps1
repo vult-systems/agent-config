@@ -98,7 +98,7 @@ function Get-RepoFiles {
 # ------------------------------------------------------------------ repository
 Write-CcStep "Repository content ($repo)"
 
-foreach ($f in @('VERSION', 'CHANGELOG.md', 'README.md', 'claude/CLAUDE.md', 'claude/settings.json')) {
+foreach ($f in @('VERSION', 'CHANGELOG.md', 'README.md', 'AGENTS.md', 'CLAUDE.md', 'standards/AGENTS.md', 'claude/CLAUDE.md', 'claude/settings.json')) {
     if (-not (Test-Path -LiteralPath (Join-Path $repo (ConvertTo-NativeRel $f)))) { Fail "missing $f" }
 }
 $version = Get-RepoVersion $repo
@@ -125,11 +125,15 @@ foreach ($dir in @(Get-ChildItem -LiteralPath $skillsDir -Directory)) {
     }
 }
 # Every shipped skill is documented where users and Claude look for it.
-$globalText = Read-TextFile (Join-Path $sourceDir 'CLAUDE.md')
+$globalText = ''
+try { $globalText = Get-RepoClaudeMd $sourceDir } catch { Fail $_.Exception.Message }
+if ((Read-TextFile (Join-Path $repo 'CLAUDE.md')) -notmatch '(?m)^@AGENTS\.md\r?$') {
+    Fail 'root CLAUDE.md must import AGENTS.md'
+}
 $readmeText = Read-TextFile (Join-Path $repo 'README.md')
 $globalLines = @((ConvertTo-Lf $globalText).TrimEnd("`n") -split "`n").Count
 if ($globalLines -gt $maxGlobalLines) {
-    Fail "claude/CLAUDE.md has $globalLines lines (limit $maxGlobalLines); move procedure into the skill that uses it"
+    Fail "Rendered Claude instructions have $globalLines lines (limit $maxGlobalLines); move procedure into the skill that uses it"
 }
 foreach ($s in $expectedSkills) {
     if ($globalText -notmatch ('`/' + [regex]::Escape($s) + '`')) { Fail "claude/CLAUDE.md does not list /$s" }

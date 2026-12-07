@@ -4,6 +4,10 @@ Notable changes, newest first. Versions follow [Semantic Versioning](https://sem
 
 ## Unreleased
 
+### Added
+
+- Canonical project instructions in `AGENTS.md` and one source for workstation engineering standards, with Claude's managed block and opt-in Codex instructions.
+
 ### Changed
 
 - `/prompt` also considers whether independent delegation (subagents) would improve research, context efficiency, implementation or verification, when the work partitions without coordination overhead. It stays an optional consideration for the user to accept, based on a transcript audit of subagent use.

@@ -28,6 +28,7 @@ function New-Sandbox([string]$Name) {
     $home_ = Join-Path $root 'claude-home'
     New-Item -ItemType Directory -Path $fakeRepo -Force | Out-Null
     Copy-Item -LiteralPath (Join-Path $repoRoot 'claude') -Destination $fakeRepo -Recurse
+    Copy-Item -LiteralPath (Join-Path $repoRoot 'standards') -Destination $fakeRepo -Recurse
     Copy-Item -LiteralPath (Join-Path $repoRoot 'VERSION') -Destination $fakeRepo
     return @{ Repo = $fakeRepo; Home = $home_ }
 }
@@ -77,6 +78,9 @@ try {
     Check 'adapted skill installed with attribution' ((Test-Path (HomeFile $sb 'skills/vult-verify/SKILL.md')) -and (Test-Path (HomeFile $sb 'skills/vult-verify/ATTRIBUTION.md')))
     $md = Read-TextFile (HomeFile $sb 'CLAUDE.md')
     Check 'CLAUDE.md has managed block' ($null -ne (Get-ManagedBlock $md))
+    $shared = (ConvertTo-Lf (Read-TextFile (Join-Path $sb.Repo 'standards\AGENTS.md'))).TrimEnd()
+    $claude = (ConvertTo-Lf (Read-TextFile (RepoFile $sb 'CLAUDE.md'))).TrimEnd()
+    Check 'managed block includes shared and Claude instructions once' ((Get-ManagedBlock $md).TrimEnd() -ceq "$shared`n`n$claude")
     $settings = Read-JsonFile (HomeFile $sb 'settings.json')
     Check 'settings.json equals repo settings' (Test-JsonEqual $settings (Read-JsonFile (RepoFile $sb 'settings.json')))
     Check 'settings.json written without BOM' ([IO.File]::ReadAllBytes((HomeFile $sb 'settings.json'))[0] -eq [byte][char]'{')
@@ -240,13 +244,21 @@ try {
     Write-Host '== CLAUDE.md block updates in place'
     $sb = New-Sandbox 'block'
     [void](Install $sb)
-    Add-Content -LiteralPath (HomeFile $sb 'CLAUDE.md') -Value "`nMy trailing note"
-    Add-Content -LiteralPath (RepoFile $sb 'CLAUDE.md') -Value 'New global rule.'
-    [void](Install $sb)
+    $legacyBlock = "# Global development standards`n`nLegacy managed instructions."
+    $legacyText = (Set-ManagedBlock "My leading note`n" $legacyBlock) + "`nMy trailing note`n"
+    Write-TextFile (HomeFile $sb 'CLAUDE.md') $legacyText
+    $legacyState = Read-State $sb.Home
+    $legacyState['claudeMdHash'] = Get-TextHash $legacyBlock
+    Write-JsonFile (Get-StatePath $sb.Home) $legacyState
+    Add-Content -LiteralPath (Join-Path $sb.Repo 'standards\AGENTS.md') -Value 'New global rule.'
+    $r = Install $sb
     $md = Read-TextFile (HomeFile $sb 'CLAUDE.md')
+    Check 'legacy block upgrades without force' ($r.Conflicts.Count -eq 0)
     Check 'block updated' ((Get-ManagedBlock $md) -match 'New global rule\.')
+    Check 'text before block kept' ($md -match 'My leading note')
     Check 'text after block kept' ($md -match 'My trailing note')
     Check 'single block' (([regex]::Matches($md, 'BEGIN claude-config')).Count -eq 1)
+    Check 'legacy file backed up' ((Read-TextFile (Join-Path $r.BackupDir 'CLAUDE.md')) -ceq $legacyText)
 
     Write-Host '== dry run writes nothing'
     $sb = New-Sandbox 'dryrun'
@@ -272,11 +284,26 @@ try {
 
         [void](Install $sb -Force)
         Add-Content -LiteralPath (HomeFile $sb 'skills/vult-ship/SKILL.md') -Value 'captured edit'
+        $mdPath = HomeFile $sb 'CLAUDE.md'
+        $md = Read-TextFile $mdPath
+        $block = (Get-ManagedBlock $md).Replace('## Claude Code', "Shared captured edit.`n`n## Claude Code`n`nClaude captured edit.")
+        Write-TextFile $mdPath (Set-ManagedBlock $md $block)
+        & $ps -NoProfile -ExecutionPolicy Bypass -File (Join-Path $sb.Repo 'scripts\sync.ps1') -Capture -DryRun | Out-Null
+        Check 'capture dry run leaves instruction sources alone' ($LASTEXITCODE -eq 0 -and (Get-RepoClaudeMd (Join-Path $sb.Repo 'claude')) -notmatch 'captured edit')
         & $ps -NoProfile -ExecutionPolicy Bypass -File (Join-Path $sb.Repo 'scripts\sync.ps1') -Capture | Out-Null
         Check 'capture exit code 0' ($LASTEXITCODE -eq 0)
         Check 'capture copied edit into repo' ((Read-TextFile (RepoFile $sb 'skills/vult-ship/SKILL.md')) -match 'captured edit')
+        $shared = Read-TextFile (Join-Path $sb.Repo 'standards\AGENTS.md')
+        $claude = Read-TextFile (RepoFile $sb 'CLAUDE.md')
+        Check 'capture routes edits to their instruction sources' ($shared -match 'Shared captured edit' -and $shared -notmatch 'Claude captured edit' -and $claude -match 'Claude captured edit' -and $claude -notmatch 'Shared captured edit')
         & $ps -NoProfile -ExecutionPolicy Bypass -File (Join-Path $sb.Repo 'scripts\sync.ps1') -NoPull | Out-Null
         Check 'sync after capture is clean' ($LASTEXITCODE -eq 0)
+        Write-TextFile $mdPath (Set-ManagedBlock $md '# Unsplit legacy edit')
+        & $ps -NoProfile -ExecutionPolicy Bypass -File (Join-Path $sb.Repo 'scripts\sync.ps1') -Capture | Out-Null
+        Check 'capture leaves an unsplittable block and both sources untouched' ($LASTEXITCODE -eq 2 -and
+            (Get-ManagedBlock (Read-TextFile $mdPath)).TrimEnd() -eq '# Unsplit legacy edit' -and
+            (Read-TextFile (Join-Path $sb.Repo 'standards\AGENTS.md')) -ceq $shared -and
+            (Read-TextFile (RepoFile $sb 'CLAUDE.md')) -ceq $claude)
     } finally {
         $env:CLAUDE_CONFIG_DIR = $oldHome
     }
@@ -322,7 +349,7 @@ try {
     Check 'validate fails on a skill missing from the global CLAUDE.md' ($LASTEXITCODE -eq 1 -and $out -match 'claude/CLAUDE.md does not list /resume-project')
     Write-TextFile $globalMd ($globalMdText + ("`n- padding line" * 40))
     $out = & $ps -NoProfile -ExecutionPolicy Bypass -File (Join-Path $vr 'scripts\validate.ps1') -RepoOnly 6>&1 2>&1 | Out-String
-    Check 'validate fails when the global CLAUDE.md outgrows its line budget' ($LASTEXITCODE -eq 1 -and $out -match 'claude/CLAUDE.md has \d+ lines \(limit \d+\)')
+    Check 'validate fails when the rendered instructions outgrow their line budget' ($LASTEXITCODE -eq 1 -and $out -match 'Rendered Claude instructions have \d+ lines \(limit \d+\)')
     Write-TextFile $globalMd $globalMdText
     $promptSkill = Join-Path $vr 'claude\skills\prompt\SKILL.md'
     $promptText = Read-TextFile $promptSkill
