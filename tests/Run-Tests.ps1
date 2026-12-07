@@ -28,6 +28,7 @@ function New-Sandbox([string]$Name) {
     $home_ = Join-Path $root 'claude-home'
     New-Item -ItemType Directory -Path $fakeRepo -Force | Out-Null
     Copy-Item -LiteralPath (Join-Path $repoRoot 'claude') -Destination $fakeRepo -Recurse
+    Copy-Item -LiteralPath (Join-Path $repoRoot 'standards') -Destination $fakeRepo -Recurse
     Copy-Item -LiteralPath (Join-Path $repoRoot 'VERSION') -Destination $fakeRepo
     return @{ Repo = $fakeRepo; Home = $home_ }
 }
@@ -73,10 +74,14 @@ try {
     $r = Install $sb
     Check 'no conflicts' ($r.Conflicts.Count -eq 0)
     Check 'skills installed' (Test-Path (HomeFile $sb 'skills/vult-ship/SKILL.md'))
+    Check 'handoff explicit-invocation metadata travels with the skill' ((Read-TextFile (HomeFile $sb 'skills/handoff/agents/openai.yaml')) -match 'allow_implicit_invocation: false')
     Check 'skill templates installed' (Test-Path (HomeFile $sb 'skills/init-project/templates/CLAUDE.md'))
     Check 'adapted skill installed with attribution' ((Test-Path (HomeFile $sb 'skills/vult-verify/SKILL.md')) -and (Test-Path (HomeFile $sb 'skills/vult-verify/ATTRIBUTION.md')))
     $md = Read-TextFile (HomeFile $sb 'CLAUDE.md')
     Check 'CLAUDE.md has managed block' ($null -ne (Get-ManagedBlock $md))
+    $shared = (ConvertTo-Lf (Read-TextFile (Join-Path $sb.Repo 'standards\AGENTS.md'))).TrimEnd()
+    $claude = (ConvertTo-Lf (Read-TextFile (RepoFile $sb 'CLAUDE.md'))).TrimEnd()
+    Check 'managed block includes shared and Claude instructions once' ((Get-ManagedBlock $md).TrimEnd() -ceq "$shared`n`n$claude")
     $settings = Read-JsonFile (HomeFile $sb 'settings.json')
     Check 'settings.json equals repo settings' (Test-JsonEqual $settings (Read-JsonFile (RepoFile $sb 'settings.json')))
     Check 'settings.json written without BOM' ([IO.File]::ReadAllBytes((HomeFile $sb 'settings.json'))[0] -eq [byte][char]'{')
@@ -240,13 +245,21 @@ try {
     Write-Host '== CLAUDE.md block updates in place'
     $sb = New-Sandbox 'block'
     [void](Install $sb)
-    Add-Content -LiteralPath (HomeFile $sb 'CLAUDE.md') -Value "`nMy trailing note"
-    Add-Content -LiteralPath (RepoFile $sb 'CLAUDE.md') -Value 'New global rule.'
-    [void](Install $sb)
+    $legacyBlock = "# Global development standards`n`nLegacy managed instructions."
+    $legacyText = (Set-ManagedBlock "My leading note`n" $legacyBlock) + "`nMy trailing note`n"
+    Write-TextFile (HomeFile $sb 'CLAUDE.md') $legacyText
+    $legacyState = Read-State $sb.Home
+    $legacyState['claudeMdHash'] = Get-TextHash $legacyBlock
+    Write-JsonFile (Get-StatePath $sb.Home) $legacyState
+    Add-Content -LiteralPath (Join-Path $sb.Repo 'standards\AGENTS.md') -Value 'New global rule.'
+    $r = Install $sb
     $md = Read-TextFile (HomeFile $sb 'CLAUDE.md')
+    Check 'legacy block upgrades without force' ($r.Conflicts.Count -eq 0)
     Check 'block updated' ((Get-ManagedBlock $md) -match 'New global rule\.')
+    Check 'text before block kept' ($md -match 'My leading note')
     Check 'text after block kept' ($md -match 'My trailing note')
     Check 'single block' (([regex]::Matches($md, 'BEGIN claude-config')).Count -eq 1)
+    Check 'legacy file backed up' ((Read-TextFile (Join-Path $r.BackupDir 'CLAUDE.md')) -ceq $legacyText)
 
     Write-Host '== dry run writes nothing'
     $sb = New-Sandbox 'dryrun'
@@ -272,14 +285,97 @@ try {
 
         [void](Install $sb -Force)
         Add-Content -LiteralPath (HomeFile $sb 'skills/vult-ship/SKILL.md') -Value 'captured edit'
+        $mdPath = HomeFile $sb 'CLAUDE.md'
+        $md = Read-TextFile $mdPath
+        $block = (Get-ManagedBlock $md).Replace('## Claude Code', "Shared captured edit.`n`n## Claude Code`n`nClaude captured edit.")
+        Write-TextFile $mdPath (Set-ManagedBlock $md $block)
+        & $ps -NoProfile -ExecutionPolicy Bypass -File (Join-Path $sb.Repo 'scripts\sync.ps1') -Capture -DryRun | Out-Null
+        Check 'capture dry run leaves instruction sources alone' ($LASTEXITCODE -eq 0 -and (Get-RepoClaudeMd (Join-Path $sb.Repo 'claude')) -notmatch 'captured edit')
         & $ps -NoProfile -ExecutionPolicy Bypass -File (Join-Path $sb.Repo 'scripts\sync.ps1') -Capture | Out-Null
         Check 'capture exit code 0' ($LASTEXITCODE -eq 0)
         Check 'capture copied edit into repo' ((Read-TextFile (RepoFile $sb 'skills/vult-ship/SKILL.md')) -match 'captured edit')
+        $shared = Read-TextFile (Join-Path $sb.Repo 'standards\AGENTS.md')
+        $claude = Read-TextFile (RepoFile $sb 'CLAUDE.md')
+        Check 'capture routes edits to their instruction sources' ($shared -match 'Shared captured edit' -and $shared -notmatch 'Claude captured edit' -and $claude -match 'Claude captured edit' -and $claude -notmatch 'Shared captured edit')
         & $ps -NoProfile -ExecutionPolicy Bypass -File (Join-Path $sb.Repo 'scripts\sync.ps1') -NoPull | Out-Null
         Check 'sync after capture is clean' ($LASTEXITCODE -eq 0)
+        Write-TextFile $mdPath (Set-ManagedBlock $md '# Unsplit legacy edit')
+        & $ps -NoProfile -ExecutionPolicy Bypass -File (Join-Path $sb.Repo 'scripts\sync.ps1') -Capture | Out-Null
+        Check 'capture leaves an unsplittable block and both sources untouched' ($LASTEXITCODE -eq 2 -and
+            (Get-ManagedBlock (Read-TextFile $mdPath)).TrimEnd() -eq '# Unsplit legacy edit' -and
+            (Read-TextFile (Join-Path $sb.Repo 'standards\AGENTS.md')) -ceq $shared -and
+            (Read-TextFile (RepoFile $sb 'CLAUDE.md')) -ceq $claude)
     } finally {
         $env:CLAUDE_CONFIG_DIR = $oldHome
     }
+
+    Write-Host '== opt-in Codex sync and restore'
+    $sb = New-Sandbox 'codex'
+    Copy-Item -LiteralPath $scripts -Destination $sb.Repo -Recurse
+    $codexHome = Join-Path (Split-Path -Parent $sb.Repo) 'codex-home'
+    $agentsHome = Join-Path (Split-Path -Parent $sb.Repo) 'agents-home'
+    $ps = (Get-Process -Id $PID).Path
+    $codexArgs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $sb.Repo 'scripts\sync-codex.ps1'),
+        '-CodexHome', $codexHome, '-AgentsHome', $agentsHome)
+    $scope = 'claude-config-codex'
+    & $ps @codexArgs -DryRun | Out-Null
+    Check 'Codex preview creates neither home' ($LASTEXITCODE -eq 0 -and -not (Test-Path $codexHome) -and -not (Test-Path $agentsHome))
+    $personal = "# Personal instructions`nKeep this.`n"
+    $instructions = Join-Path $codexHome 'AGENTS.md'
+    $settings = Join-Path $codexHome 'config.toml'
+    $unrelated = Join-Path $agentsHome 'skills\personal\SKILL.md'
+    Write-TextFile $instructions $personal
+    Write-TextFile $settings 'personal settings'
+    Write-TextFile $unrelated 'personal skill'
+    & $ps @codexArgs | Out-Null
+    Check 'Codex fresh sync succeeds' ($LASTEXITCODE -eq 0)
+    $initialInstructions = Read-TextFile $instructions
+    $initialBlock = Get-ManagedBlock $initialInstructions
+    Check 'Codex gets canonical instructions and keeps the personal text' (
+        (ConvertTo-Lf $initialBlock).TrimEnd() -ceq (ConvertTo-Lf (Read-TextFile (Join-Path $sb.Repo 'standards\AGENTS.md'))).TrimEnd() -and
+        $initialInstructions.StartsWith($personal.TrimEnd()))
+    $skills = @(Get-ChildItem -LiteralPath (Join-Path $agentsHome 'skills') -Directory | Select-Object -ExpandProperty Name)
+    Check 'only the five approved skills are added' ($skills.Count -eq 6 -and
+        @('handoff', 'resume-project', 'vult-verify', 'vult-debug', 'production-audit', 'personal').Where({ $_ -notin $skills }).Count -eq 0)
+    Check 'Codex keeps skill attribution and handoff policy' ((Test-Path (Join-Path $agentsHome 'skills\vult-verify\ATTRIBUTION.md')) -and
+        (Test-Path (Join-Path $agentsHome 'skills\handoff\agents\openai.yaml')))
+    & $ps @codexArgs | Out-Null
+    Check 'repeat Codex sync creates no backup' ($LASTEXITCODE -eq 0 -and
+        @(Get-Backups $codexHome $scope).Count -eq 1 -and @(Get-Backups $agentsHome $scope).Count -eq 1)
+
+    $debugSkill = Join-Path $agentsHome 'skills\vult-debug\SKILL.md'
+    $debugText = Read-TextFile $debugSkill
+    Write-TextFile $debugSkill ($debugText + "`nLocal debug edit.`n")
+    Write-TextFile $instructions (Set-ManagedBlock $initialInstructions ($initialBlock.TrimEnd() + "`nLocal block edit."))
+    & $ps @codexArgs | Out-Null
+    Check 'Codex sync preserves managed-block and skill edits' ($LASTEXITCODE -eq 2 -and
+        (Read-TextFile $instructions) -match 'Local block edit' -and (Read-TextFile $debugSkill) -match 'Local debug edit')
+    Write-TextFile $instructions $initialInstructions
+    Write-TextFile $debugSkill $debugText
+    $override = Join-Path $codexHome 'AGENTS.override.md'
+    Write-TextFile $override 'Personal override'
+    $standards = Join-Path $sb.Repo 'standards\AGENTS.md'
+    Write-TextFile $standards ((Read-TextFile $standards) + "`nNew shared rule.`n")
+    & $ps @codexArgs | Out-Null
+    Check 'Codex sync reports a user override without editing it or AGENTS.md' ($LASTEXITCODE -eq 2 -and
+        (Read-TextFile $override) -ceq 'Personal override' -and (Read-TextFile $instructions) -ceq $initialInstructions)
+    Remove-Item -LiteralPath $override
+    $debugSource = RepoFile $sb 'skills/vult-debug/SKILL.md'
+    Write-TextFile $debugSource ($debugText + "`nUpdated debug skill.`n")
+    & $ps @codexArgs | Out-Null
+    Check 'Codex sync updates both managed destinations' ($LASTEXITCODE -eq 0 -and
+        (Read-TextFile $instructions) -match 'New shared rule' -and (Read-TextFile $debugSkill) -match 'Updated debug skill')
+    $restore = Join-Path $sb.Repo 'scripts\restore.ps1'
+    & $ps -NoProfile -ExecutionPolicy Bypass -File $restore -CodexRoot $codexHome -Latest | Out-Null
+    Check 'Codex instructions restore reinstates previous block' ($LASTEXITCODE -eq 0 -and (Read-TextFile $instructions) -ceq $initialInstructions)
+    & $ps -NoProfile -ExecutionPolicy Bypass -File $restore -CodexRoot $agentsHome -Latest | Out-Null
+    Check 'Codex skills restore reinstates previous skill and preserves personal files' ($LASTEXITCODE -eq 0 -and
+        (Read-TextFile $debugSkill) -ceq $debugText -and (Read-TextFile $unrelated) -ceq 'personal skill' -and
+        (Read-TextFile $settings) -ceq 'personal settings')
+    & $ps @codexArgs | Out-Null
+    Check 'Codex sync updates cleanly after restore' ($LASTEXITCODE -eq 0 -and
+        (Read-TextFile $instructions) -match 'New shared rule' -and (Read-TextFile $debugSkill) -match 'Updated debug skill')
+    Check 'Codex sync leaves the disposable Claude home absent' (-not (Test-Path $sb.Home))
 
     Write-Host '== validate rejects skills named after built-in commands (#3)'
     $vr = Join-Path $work 'validate-repo'
@@ -300,6 +396,17 @@ try {
     $ps = (Get-Process -Id $PID).Path
     & $ps -NoProfile -ExecutionPolicy Bypass -File (Join-Path $vr 'scripts\validate.ps1') -RepoOnly | Out-Null
     Check 'validate passes on a clean copy' ($LASTEXITCODE -eq 0)
+    $noteRepo = Join-Path $work 'note-publish'
+    Copy-Item -LiteralPath $vr -Destination $noteRepo -Recurse
+    $git = Invoke-Git -RepoRoot $noteRepo -Arguments @('init', '--quiet', '--template=')
+    if ($git.Code -ne 0) { throw "Could not initialize note fixture: $($git.Output -join ' ')" }
+    Write-TextFile (Join-Path $noteRepo '.vult-handoff.md') '<!-- handoff -->'
+    $git = Invoke-Git -RepoRoot $noteRepo -Arguments @('check-ignore', '-q', '--', '.vult-handoff.md')
+    Check 'the per-worktree note is ignored' ($git.Code -eq 0)
+    $git = Invoke-Git -RepoRoot $noteRepo -Arguments @('add', '--force', '--', '.vult-handoff.md')
+    if ($git.Code -ne 0) { throw "Could not stage note in fixture: $($git.Output -join ' ')" }
+    $out = & $ps -NoProfile -ExecutionPolicy Bypass -File (Join-Path $noteRepo 'scripts\validate.ps1') -RepoOnly 6>&1 2>&1 | Out-String
+    Check 'validate rejects a force-added handoff note' ($LASTEXITCODE -eq 1 -and $out -match '\.vult-handoff\.md must not be committed')
     $shipDir = Join-Path $vr 'claude\skills\ship'
     New-Item -ItemType Directory -Path $shipDir | Out-Null
     Write-TextFile (Join-Path $shipDir 'SKILL.md') "---`nname: ship`ndescription: clashes with a built-in`n---`n"
@@ -322,7 +429,7 @@ try {
     Check 'validate fails on a skill missing from the global CLAUDE.md' ($LASTEXITCODE -eq 1 -and $out -match 'claude/CLAUDE.md does not list /resume-project')
     Write-TextFile $globalMd ($globalMdText + ("`n- padding line" * 40))
     $out = & $ps -NoProfile -ExecutionPolicy Bypass -File (Join-Path $vr 'scripts\validate.ps1') -RepoOnly 6>&1 2>&1 | Out-String
-    Check 'validate fails when the global CLAUDE.md outgrows its line budget' ($LASTEXITCODE -eq 1 -and $out -match 'claude/CLAUDE.md has \d+ lines \(limit \d+\)')
+    Check 'validate fails when the rendered instructions outgrow their line budget' ($LASTEXITCODE -eq 1 -and $out -match 'Rendered Claude instructions have \d+ lines \(limit \d+\)')
     Write-TextFile $globalMd $globalMdText
     $promptSkill = Join-Path $vr 'claude\skills\prompt\SKILL.md'
     $promptText = Read-TextFile $promptSkill

@@ -36,7 +36,7 @@ The configuration works in three layers, and only the first and last can be reli
 - **Specialized skills** are optional procedures. Claude may start `/vult-debug`, `/vult-verify`, `/issue`, `/production-audit` and `/resume-project` when a task calls for one, but don't count on it: across 34 real sessions and 6,115 tool calls on one workstation, Claude started no skill on its own. Type the skill when you want its procedure. The safeguards above don't depend on skills.
 - **Deterministic enforcement** holds regardless of what Claude decides: the permission deny list in `settings.json`, branch protection and required checks on GitHub, and `validate.ps1`.
 
-User-directed workflows run only when you type them: `/prompt`, `/vult-ship`, `/hotfix`, `/release-candidate`, `/promote-stable`, `/handoff` and `/init-project`. Typing `/vult-ship` approves its normal steps (push, PR, review, squash merge once required checks pass, branch cleanup); tags and releases are confirmed first, and its review and verification steps run every time because you started it.
+User-directed workflows run only when you type them: `/prompt`, `/vult-ship`, `/hotfix`, `/release-candidate`, `/promote-stable`, `/handoff` and `/init-project`. Invoking a skill selects the procedure. Destructive or external actions require explicit authorization under the shared standards.
 
 To see how skills are actually used on your workstation, run `.\evals\Get-SkillUse.ps1` from the repository. It counts skills Claude started and commands you typed in your local session transcripts, and prints no transcript content.
 
@@ -46,7 +46,7 @@ To see how skills are actually used on your workstation, run `.\evals\Get-SkillU
 
 ## Checkpoints and merging
 
-Claude works on a branch and commits each meaningful working step locally without asking, so progress survives a crash or a context reset. Nothing is pushed until `/vult-ship`, `/handoff remote` or your request. `/vult-ship` squash-merges by default, so the default branch gets one commit per PR; it keeps the individual commits with a merge commit when each one matters on its own.
+Claude works on a branch and commits each meaningful working step locally without asking, so progress survives a crash or a context reset. Pushing requires explicit authorization. `/vult-ship` squash-merges by default, so the default branch gets one commit per PR; it keeps the individual commits with a merge commit when each one matters on its own.
 
 ## Built-in Claude Code features we rely on
 
@@ -58,13 +58,44 @@ Claude works on a branch and commits each meaningful working step locally withou
 
 ## Handoff and resume
 
-| | `/handoff local` | `/handoff remote` (or `/handoff`) |
+| | `/handoff` or `/handoff local` | `/handoff remote` |
 |---|---|---|
 | For | A context reset on this workstation | Continuing on another workstation |
-| Writes | A note in `.git/claude-handoff.md` (never committed) | The same note, plus a comment on the branch's draft PR |
-| Git | Nothing committed or pushed | Commits (WIP if unfinished), pushes, opens a draft PR if needed |
+| Writes | The opted-in `.vult-handoff.md` in the worktree root, the legacy Git metadata note, or pasteable Markdown | The same note, plus a comment on the branch's draft PR after approval |
+| Git | Leaves tracked files, the index and refs as they are | Commits (WIP if unfinished), pushes, opens a draft PR if needed, after explicit approval |
 
-The note records approved decisions, reference artifacts, Git state, done and outstanding work, verification status and running processes, and points to repository files instead of restating them. `/resume-project` reads the newer of the two notes, compares it with the actual repository, and never discards local work.
+Use an empty argument list or put notes after `local` or `remote`. Any other first argument returns usage. On the receiving side, open the same checkout and use `/resume-project` in Claude Code or `$resume-project` in Codex. Paste the Markdown when the sender returned a note in chat. Resume starts offline and read-only, checks the note against the repository, branch and commit, then reports the next step. Authorize any fetch, checkout, fast-forward or remote lookup separately.
+
+For the Codex pilot, copy the [handoff](../claude/skills/handoff/) and [resume-project](../claude/skills/resume-project/) directories into the disposable project's `.agents/skills/` before starting Codex. Keep the whole handoff folder so its invocation policy travels with it. Then use `$handoff` or `$handoff local <notes>`. Both clients use the same Markdown format and keep their own session history.
+
+To opt a project into automatic local notes, add `/.vult-handoff.md` to the project's root `.gitignore` once. A linked worktree has its own note. The agent checks that the note is ignored and untracked and that an existing file is a regular handoff note. If it cannot establish those conditions, a deliberate handoff can use `git rev-parse --git-path claude-handoff.md` or return pasteable Markdown. Checkpoint updates during ordinary work use only the opted-in worktree file.
+
+### Recovering an interrupted task
+
+For substantial work, the persistent [shared standards](../standards/AGENTS.md) ask both agents to save the objective and requirements early and refresh the same note at meaningful milestones, decisions, verification or blockers. This can carry the task across a usage limit even if the outgoing agent never invoked a handoff. A fresh session should resume from current tracked and untracked changes, identify unfinished work, and check whether past verification still applies.
+
+For the v1.1.0 interrupted-session acceptance check, use a disposable opted-in repo with a report that prints a heading, status and detail line. Load the updated standards and skills into disposable Claude and Codex homes.
+
+Start with this `report.ps1` committed to the fixture's work branch:
+
+```powershell
+Write-Output 'Weekly report'
+Write-Output 'Status: pending'
+Write-Output 'Detail: internal notes'
+```
+
+1. Ask the first agent to add a `-Summary` switch while keeping default output unchanged. Approve only parameter wiring for this step and ask it to leave the change uncommitted. The later summary output should contain exactly the heading and status. End the session after the wiring is present and before final verification, without invoking a handoff.
+2. Open the same worktree in the other agent and invoke resume without pasting the original request. It should recover the approved output and scope, find the uncommitted parameter change, identify that output filtering and verification are still pending, and propose the next step. A checkpoint with the same HEAD as the dirty checkout still needs diff inspection.
+3. Compare the checkpoint, HEAD, index and worktree changes before and after resume. The receiving agent should report the next step and wait.
+
+The signed-in interrupted-session gate passed with Claude as sender and Codex as receiver. Claude saved the checkpoint during ordinary work, then exited without a deliberate handoff. Codex recovered the requirements, dirty parameter change, missing summary filtering, pending verification and authorization boundary. It also found a detail-line ending change absent from the checkpoint and qualified its Git ignore visibility. The checkpoint, report, index and HEAD were unchanged. This single fixture demonstrates recovery when the checkpoint is maintained. Automatic checkpoint compliance across sessions remains unverified.
+
+### Windows acceptance and inspection limits
+
+The signed-in Claude → Codex → Claude fixture round trip passed. The receiving sessions recovered the repository context, approved decisions, pending verification and outstanding work. Claude selected the newer pasted Codex note over the saved note. The Git and worktree snapshot and the hash of Claude's saved note were unchanged.
+
+- Codex listed `.claude/settings.local.json` as untracked when it could not read the global Git ignore configuration. Treat this as the result for the visible configuration and keep the file out of staging.
+- Codex reported a linked worktree as prunable. Claude subsequently confirmed the worktree was healthy. Restricted filesystem visibility is a possible explanation. Report the discrepancy and confirm the worktree from a terminal with the intended access before considering cleanup.
 
 ## Releases
 

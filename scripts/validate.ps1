@@ -98,7 +98,7 @@ function Get-RepoFiles {
 # ------------------------------------------------------------------ repository
 Write-CcStep "Repository content ($repo)"
 
-foreach ($f in @('VERSION', 'CHANGELOG.md', 'README.md', 'claude/CLAUDE.md', 'claude/settings.json')) {
+foreach ($f in @('VERSION', 'CHANGELOG.md', 'README.md', 'AGENTS.md', 'CLAUDE.md', 'standards/AGENTS.md', 'claude/CLAUDE.md', 'claude/settings.json')) {
     if (-not (Test-Path -LiteralPath (Join-Path $repo (ConvertTo-NativeRel $f)))) { Fail "missing $f" }
 }
 $version = Get-RepoVersion $repo
@@ -125,11 +125,15 @@ foreach ($dir in @(Get-ChildItem -LiteralPath $skillsDir -Directory)) {
     }
 }
 # Every shipped skill is documented where users and Claude look for it.
-$globalText = Read-TextFile (Join-Path $sourceDir 'CLAUDE.md')
+$globalText = ''
+try { $globalText = Get-RepoClaudeMd $sourceDir } catch { Fail $_.Exception.Message }
+if ((Read-TextFile (Join-Path $repo 'CLAUDE.md')) -notmatch '(?m)^@AGENTS\.md\r?$') {
+    Fail 'root CLAUDE.md must import AGENTS.md'
+}
 $readmeText = Read-TextFile (Join-Path $repo 'README.md')
 $globalLines = @((ConvertTo-Lf $globalText).TrimEnd("`n") -split "`n").Count
 if ($globalLines -gt $maxGlobalLines) {
-    Fail "claude/CLAUDE.md has $globalLines lines (limit $maxGlobalLines); move procedure into the skill that uses it"
+    Fail "Rendered Claude instructions have $globalLines lines (limit $maxGlobalLines); move procedure into the skill that uses it"
 }
 foreach ($s in $expectedSkills) {
     if ($globalText -notmatch ('`/' + [regex]::Escape($s) + '`')) { Fail "claude/CLAUDE.md does not list /$s" }
@@ -177,7 +181,7 @@ $emailPattern = '[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}
 # Allowed: noreply attribution, SSH remotes (git@host), RFC 2606 example and
 # reserved names, and asset names like icon@2x.png.
 $emailAllowed = '(?i)(@users\.noreply\.github\.com|^noreply@github\.com|^noreply@anthropic\.com|^git@.*|@([a-z0-9-]+\.)*example\.(com|org|net)|\.(example|invalid|test|localhost)|\.(png|jpe?g|gif|svg|webp|ico|bmp))$'
-$forbiddenNames = '^(\.credentials\.json|settings\.local\.json|\.claude\.json|claude-config\.state\.json|\.env(\..*)?|.*\.jsonl|.*\.pem)$'
+$forbiddenNames = '^(\.credentials\.json|settings\.local\.json|\.claude\.json|(claude|codex)-config\.state\.json|\.vult-handoff\.md|\.env(\..*)?|.*\.jsonl|.*\.pem)$'
 $user = $env:USERNAME
 if (-not $user) { $user = $env:USER }
 

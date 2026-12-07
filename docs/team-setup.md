@@ -10,7 +10,8 @@ Users of a private fork can't download `install.ps1` anonymously. They clone wit
 
 ## Change the content
 
-- `claude/CLAUDE.md`: the global standards
+- `standards/AGENTS.md`: global engineering standards shared by both tools
+- `claude/CLAUDE.md`: Claude-specific guidance appended to the managed block
 - `claude/skills/` and `claude/agents/`: skills and agents
 - `claude/settings.json`: shared settings
 

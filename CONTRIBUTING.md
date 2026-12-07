@@ -28,7 +28,7 @@ Thanks for helping. This repository is configuration plus PowerShell scripts tha
 
 ## Adding or renaming a skill
 
-Follow the checklist under "Changes" in [CLAUDE.md](CLAUDE.md): update `$expectedSkills` in `scripts/validate.ps1`, the README skill tables and the list in `claude/CLAUDE.md`. Names must not clash with built-in Claude Code commands. Skills that push, merge, tag or release need `disable-model-invocation: true` and must confirm before tags, releases and other steps outside their scope.
+Follow the checklist under "Changes" in [AGENTS.md](AGENTS.md). Update `$expectedSkills` in `scripts/validate.ps1`, the README skill tables and the list in `claude/CLAUDE.md`. Names must not clash with built-in Claude Code commands. Skills that push, merge, tag or release need `disable-model-invocation: true` and explicit authorization for destructive or external actions.
 
 ## License
 

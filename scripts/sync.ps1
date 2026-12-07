@@ -39,12 +39,27 @@ $sourceDir = Join-Path $repo 'claude'
 if ($Capture) {
     Write-CcStep 'Capturing local edits into the repository'
     $captured = 0
+    $skippedInstructions = $false
     foreach ($d in (Get-InstallDrift -RepoRoot $repo -ClaudeHome $claudeHome)) {
         if ($d.Status -ne 'modified') { continue }
         if ($d.Item -like 'CLAUDE.md*') {
-            $block = Get-ManagedBlock (Read-TextFile (Join-Path $claudeHome 'CLAUDE.md'))
-            if (-not $DryRun) { Write-TextFile -Path (Join-Path $sourceDir 'CLAUDE.md') -Text ($block.TrimEnd() + "`n") }
-            Write-CcInfo 'captured CLAUDE.md managed block -> claude/CLAUDE.md'
+            $block = ConvertTo-Lf (Get-ManagedBlock (Read-TextFile (Join-Path $claudeHome 'CLAUDE.md')))
+            $parts = @($block -split '(?m)(?=^## Claude Code\n)')
+            $baseline = Get-StateValue (Read-State $claudeHome) 'claudeMdHash'
+            if ($parts.Count -ne 2 -or -not $parts[0].Trim() -or
+                $baseline -ne (Get-TextHash (Get-RepoClaudeMd $sourceDir))) {
+                Write-CcWarn 'Cannot safely split or apply the edited CLAUDE.md block to this revision. Review it and transfer edits to standards/AGENTS.md or claude/CLAUDE.md by hand.'
+                $skippedInstructions = $true
+                continue
+            }
+            $paths = @('standards/AGENTS.md', 'claude/CLAUDE.md')
+            for ($i = 0; $i -lt $paths.Count; $i++) {
+                $target = Join-Path $repo (ConvertTo-NativeRel $paths[$i])
+                $part = $parts[$i].TrimEnd()
+                if ((ConvertTo-Lf (Read-TextFile $target)).TrimEnd() -ceq $part) { continue }
+                if (-not $DryRun) { Write-TextFile -Path $target -Text ($part + "`n") }
+                Write-CcInfo "captured CLAUDE.md edits -> $($paths[$i])"
+            }
         } else {
             $src = Join-Path $claudeHome (ConvertTo-NativeRel $d.Item)
             if (-not $DryRun) { Copy-Item -LiteralPath $src -Destination (Join-Path $sourceDir (ConvertTo-NativeRel $d.Item)) -Force }
@@ -52,7 +67,11 @@ if ($Capture) {
         }
         $captured++
     }
-    if ($captured -eq 0) { Write-CcOk 'No local edits to capture'; exit 0 }
+    if ($captured -eq 0) {
+        if ($skippedInstructions) { exit 2 }
+        Write-CcOk 'No local edits to capture'
+        exit 0
+    }
     foreach ($n in (Get-SettingsDivergence -RepoRoot $repo -ClaudeHome $claudeHome)) {
         Write-CcWarn "Not captured (edit claude/settings.json by hand if it should be shared): $n"
     }
@@ -60,6 +79,7 @@ if ($Capture) {
     Write-CcInfo 'Review, commit and push, then run sync.ps1 here to record the new baseline:'
     Write-CcInfo "  git -C `"$repo`" diff"
     Write-CcInfo "  git -C `"$repo`" commit -am `"<what and why>`"; git -C `"$repo`" push"
+    if ($skippedInstructions) { exit 2 }
     exit 0
 }
 

@@ -32,6 +32,7 @@ param(
 $ErrorActionPreference = 'Stop'
 
 $repo = Split-Path -Parent $PSScriptRoot
+Import-Module (Join-Path (Join-Path $repo 'scripts') 'ClaudeConfig.psm1') -Force
 $evalsDir = Join-Path $repo 'evals'
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $label = 'working-tree'
@@ -119,7 +120,11 @@ try {
     $src = Join-Path $repo 'claude'
     if ($Ref) {
         $zip = Join-Path $work 'src.zip'
-        & git -C $repo archive --format=zip -o $zip $Ref claude
+        $paths = @('claude')
+        $refStandards = & git -C $repo ls-tree --name-only $Ref -- standards/AGENTS.md
+        if ($LASTEXITCODE -ne 0) { throw "git ls-tree failed for '$Ref'" }
+        if ($refStandards) { $paths += 'standards/AGENTS.md' }
+        & git -C $repo archive --format=zip -o $zip $Ref @paths
         if ($LASTEXITCODE -ne 0) { throw "git archive failed for '$Ref'" }
         # .NET directly: Expand-Archive is a script-module cmdlet that 5.1 may fail to load.
         Add-Type -AssemblyName System.IO.Compression.FileSystem
@@ -128,7 +133,11 @@ try {
     }
     Copy-Item -LiteralPath (Join-Path $src 'skills') -Destination (Join-Path $plugin 'skills') -Recurse
     Write-Utf8 (Join-Path $plugin '.claude-plugin\plugin.json') '{ "name": "claude-config", "version": "0.0.0", "description": "claude-config skills under evaluation" }'
-    $globalMd = [IO.File]::ReadAllText((Join-Path $src 'CLAUDE.md'))
+    if ($Ref -and -not $refStandards) {
+        $globalMd = [IO.File]::ReadAllText((Join-Path $src 'CLAUDE.md'))
+    } else {
+        $globalMd = Get-RepoClaudeMd $src
+    }
     $fixture = Join-Path $evalsDir 'fixture'
     $fixtureMd = [IO.File]::ReadAllText((Join-Path $fixture 'CLAUDE.md'))
 

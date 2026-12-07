@@ -6,7 +6,7 @@
 #
 # What gets installed into the Claude Code user directory
 # ($env:CLAUDE_CONFIG_DIR, else ~/.claude):
-#   claude/CLAUDE.md      -> managed block inside CLAUDE.md (text outside it is kept)
+#   standards/AGENTS.md and claude/CLAUDE.md -> managed block inside CLAUDE.md
 #   claude/settings.json  -> 3-way merged into settings.json (local changes are kept)
 #   claude/skills/**      -> skills/**  (copied; skipped if modified locally)
 #   claude/agents/**      -> agents/**  (copied; skipped if modified locally)
@@ -47,8 +47,23 @@ function Get-StatePath([string]$ClaudeHome) {
     return (Join-Path $ClaudeHome $script:StateFileName)
 }
 
-function Get-BackupRoot([string]$ClaudeHome) {
-    return (Join-Path (Join-Path $ClaudeHome 'backups') 'claude-config')
+function Get-BackupRoot([string]$ClaudeHome, [string]$Scope = 'claude-config') {
+    return (Join-Path (Join-Path $ClaudeHome 'backups') $Scope)
+}
+
+function Assert-CodexSyncPath([string]$Path) {
+    # Do not follow a link to another configuration or write through a junction.
+    $current = [IO.Path]::GetFullPath($Path)
+    while ($current) {
+        $item = $null
+        try { $item = Get-Item -LiteralPath $current -Force -ErrorAction Stop }
+        catch [System.Management.Automation.ItemNotFoundException] {}
+        if ($item -and (($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -or
+            ($item.PSObject.Properties['LinkType'] -and $item.LinkType -eq 'HardLink'))) {
+            throw "Codex configuration path contains a link: $current"
+        }
+        $current = Split-Path -Parent $current
+    }
 }
 
 function ConvertTo-NativeRel([string]$Rel) {
@@ -290,7 +305,12 @@ function Set-ManagedBlock([string]$Text, [string]$Inner) {
 }
 
 function Get-RepoClaudeMd([string]$SourceDir) {
-    return (ConvertTo-Lf (Read-TextFile (Join-Path $SourceDir 'CLAUDE.md'))).TrimEnd()
+    $standards = Join-Path (Split-Path -Parent $SourceDir) (ConvertTo-NativeRel 'standards/AGENTS.md')
+    $shared = (ConvertTo-Lf (Read-TextFile $standards)).TrimEnd()
+    if (-not $shared) { throw 'Missing or empty standards/AGENTS.md' }
+    $claude = (ConvertTo-Lf (Read-TextFile (Join-Path $SourceDir 'CLAUDE.md'))).TrimEnd()
+    if ($claude -notmatch '^## Claude Code\n') { throw 'claude/CLAUDE.md must start with the ## Claude Code heading' }
+    return "$shared`n`n$claude"
 }
 
 # ---------------------------------------------------------------- state
@@ -335,10 +355,11 @@ function Get-RepoCommit([string]$RepoRoot) {
 
 # ---------------------------------------------------------------- backups
 
-function New-InstallContext([string]$ClaudeHome, [bool]$DryRun) {
+function New-InstallContext([string]$ClaudeHome, [bool]$DryRun, [string]$BackupScope = 'claude-config') {
     return @{
         ClaudeHome = $ClaudeHome
         DryRun     = $DryRun
+        BackupScope = $BackupScope
         BackupDir  = $null
         BackedUp   = New-Object System.Collections.Generic.List[string]
         Created    = New-Object System.Collections.Generic.List[string]
@@ -355,7 +376,7 @@ function Save-Backup($Ctx, [string]$Rel) {
     if ($Ctx.BackedUp.Contains($Rel) -or $Ctx.Created.Contains($Rel)) { return }
     if (-not $Ctx.BackupDir) {
         $stamp = Get-Date -Format 'yyyyMMdd-HHmmss-fff'
-        $Ctx.BackupDir = Join-Path (Get-BackupRoot $Ctx.ClaudeHome) $stamp
+        $Ctx.BackupDir = Join-Path (Get-BackupRoot $Ctx.ClaudeHome $Ctx.BackupScope) $stamp
         New-Item -ItemType Directory -Path $Ctx.BackupDir -Force | Out-Null
     }
     $target = Join-Path $Ctx.ClaudeHome (ConvertTo-NativeRel $Rel)
@@ -379,8 +400,8 @@ function Complete-Backup($Ctx, [string]$Reason) {
     Write-JsonFile -Path (Join-Path $Ctx.BackupDir $script:BackupManifestName) -Value $manifest
 }
 
-function Get-Backups([string]$ClaudeHome) {
-    $root = Get-BackupRoot $ClaudeHome
+function Get-Backups([string]$ClaudeHome, [string]$Scope = 'claude-config') {
+    $root = Get-BackupRoot $ClaudeHome $Scope
     if (-not (Test-Path -LiteralPath $root)) { return @() }
     return @(Get-ChildItem -LiteralPath $root -Directory | Sort-Object Name -Descending)
 }
@@ -449,10 +470,9 @@ function Remove-StaleFile($Ctx, [string]$Rel, [string]$PrevHash, [bool]$Force) {
     }
 }
 
-function Install-ClaudeMd($Ctx, [string]$SourceDir, $PrevHash, [bool]$Force) {
-    $inner = Get-RepoClaudeMd $SourceDir
+function Install-ClaudeMd($Ctx, [string]$Inner, $PrevHash, [bool]$Force, [string]$FileName = 'CLAUDE.md') {
     $innerHash = Get-TextHash $inner
-    $dest = Join-Path $Ctx.ClaudeHome 'CLAUDE.md'
+    $dest = Join-Path $Ctx.ClaudeHome $FileName
     $existing = ''
     if (Test-Path -LiteralPath $dest) { $existing = Read-TextFile $dest }
     $current = Get-ManagedBlock $existing
@@ -460,17 +480,21 @@ function Install-ClaudeMd($Ctx, [string]$SourceDir, $PrevHash, [bool]$Force) {
         $currentHash = Get-TextHash $current.TrimEnd()
         if ($currentHash -eq $innerHash) { return $innerHash }
         if ($currentHash -ne $PrevHash -and -not $Force) {
-            $Ctx.Conflicts.Add('CLAUDE.md managed block was edited locally; left unchanged (sync.ps1 -Capture copies it into the repo, -Force overwrites it with a backup)')
+            $message = "$FileName managed block was edited locally; left unchanged"
+            if ($FileName -eq 'CLAUDE.md') {
+                $message += ' (review with sync.ps1 -Capture, or use -Force to overwrite with a backup)'
+            }
+            $Ctx.Conflicts.Add($message)
             return $PrevHash
         }
-        $Ctx.Changes.Add('update CLAUDE.md (managed block)')
+        $Ctx.Changes.Add("update $FileName (managed block)")
     } elseif ($existing.Trim().Length -gt 0) {
-        $Ctx.Changes.Add('update CLAUDE.md (managed block appended; existing content kept)')
+        $Ctx.Changes.Add("update $FileName (managed block appended; existing content kept)")
     } else {
-        $Ctx.Changes.Add('add    CLAUDE.md')
+        $Ctx.Changes.Add("add    $FileName")
     }
     if (-not $Ctx.DryRun) {
-        Save-Backup $Ctx 'CLAUDE.md'
+        Save-Backup $Ctx $FileName
         Write-TextFile -Path $dest -Text (Set-ManagedBlock $existing $inner)
     }
     return $innerHash
@@ -509,6 +533,7 @@ function Invoke-ClaudeConfigInstall {
     if (-not (Test-Path -LiteralPath (Join-Path $sourceDir 'CLAUDE.md'))) {
         throw "Not a claude-config repository: $RepoRoot"
     }
+    $claudeMd = Get-RepoClaudeMd $sourceDir
     if (-not (Test-Path -LiteralPath $ClaudeHome)) {
         if (-not $DryRun) { New-Item -ItemType Directory -Path $ClaudeHome -Force | Out-Null }
     }
@@ -529,7 +554,7 @@ function Invoke-ClaudeConfigInstall {
             if (Test-Path -LiteralPath $dest) { $files[$rel] = $prevFiles[$rel] }
         }
     }
-    $mdHash = Install-ClaudeMd -Ctx $ctx -SourceDir $sourceDir -PrevHash (Get-StateValue $state 'claudeMdHash') -Force ([bool]$Force)
+    $mdHash = Install-ClaudeMd -Ctx $ctx -Inner $claudeMd -PrevHash (Get-StateValue $state 'claudeMdHash') -Force ([bool]$Force)
     $settingsBase = Install-Settings -Ctx $ctx -SourceDir $sourceDir -Base (Get-StateValue $state 'settingsBase')
 
     $newState = [ordered]@{

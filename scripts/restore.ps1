@@ -19,24 +19,35 @@
 
 .PARAMETER List
     List available backups (default when no other option is given).
+
+.PARAMETER CodexRoot
+    Use the Codex backup namespace in the specified instructions or skills home.
 #>
 [CmdletBinding()]
 param(
     [string]$Name,
     [switch]$Latest,
-    [switch]$List
+    [switch]$List,
+    [string]$CodexRoot
 )
 $ErrorActionPreference = 'Stop'
 Import-Module (Join-Path $PSScriptRoot 'ClaudeConfig.psm1') -Force
 
 $claudeHome = Get-ClaudeHome
-$backups = @(Get-Backups $claudeHome)
+$scope = 'claude-config'
+if ($CodexRoot) {
+    $claudeHome = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($CodexRoot)
+    $scope = 'claude-config-codex'
+    Assert-CodexSyncPath (Get-BackupRoot $claudeHome $scope)
+}
+$backups = @(Get-Backups $claudeHome $scope)
 
 if ($List -or (-not $Name -and -not $Latest)) {
-    if ($backups.Count -eq 0) { Write-CcInfo "No backups in $(Get-BackupRoot $claudeHome)"; exit 0 }
-    Write-CcStep "Backups in $(Get-BackupRoot $claudeHome) (newest first)"
+    if ($backups.Count -eq 0) { Write-CcInfo "No backups in $(Get-BackupRoot $claudeHome $scope)"; exit 0 }
+    Write-CcStep "Backups in $(Get-BackupRoot $claudeHome $scope) (newest first)"
     foreach ($b in $backups) {
         $m = Join-Path $b.FullName 'claude-config-backup.json'
+        if ($CodexRoot) { Assert-CodexSyncPath $m }
         $summary = ''
         if (Test-Path -LiteralPath $m) {
             $j = Read-JsonFile $m
@@ -44,6 +55,7 @@ if ($List -or (-not $Name -and -not $Latest)) {
         }
         Write-CcInfo "$($b.Name)  $summary"
     }
+    if ($CodexRoot) { Write-CcInfo 'Use the same -CodexRoot when restoring.' }
     Write-CcInfo 'Restore with: restore.ps1 -Name <name>   or   restore.ps1 -Latest'
     exit 0
 }
@@ -57,13 +69,25 @@ if ($Latest) {
 }
 
 $manifestPath = Join-Path $target.FullName 'claude-config-backup.json'
+if ($CodexRoot) { Assert-CodexSyncPath $manifestPath }
 if (-not (Test-Path -LiteralPath $manifestPath)) { Write-CcFail "Backup has no manifest: $($target.FullName)"; exit 1 }
 $manifest = Read-JsonFile $manifestPath
 $backedUp = @($manifest['backedUp'] | Where-Object { $_ })
 $created = @($manifest['created'] | Where-Object { $_ })
+if ($CodexRoot) {
+    foreach ($rel in ($backedUp + $created)) {
+        if ($rel -notmatch '^(AGENTS\.md|codex-config\.state\.json|skills/(handoff|resume-project|vult-debug|vult-verify|production-audit)/(SKILL\.md|ATTRIBUTION\.md|agents/openai\.yaml))$') {
+            throw "Unexpected path in Codex backup: $rel"
+        }
+        Assert-CodexSyncPath (Join-Path $claudeHome (ConvertTo-NativeRel $rel))
+    }
+    foreach ($rel in $backedUp) {
+        Assert-CodexSyncPath (Join-Path $target.FullName (ConvertTo-NativeRel $rel))
+    }
+}
 
 Write-CcStep "Restoring $($target.Name)"
-$ctx = New-InstallContext -ClaudeHome $claudeHome -DryRun $false
+$ctx = New-InstallContext -ClaudeHome $claudeHome -DryRun $false -BackupScope $scope
 foreach ($rel in ($backedUp + $created)) { Save-Backup $ctx $rel }
 Complete-Backup $ctx "pre-restore of $($target.Name)"
 

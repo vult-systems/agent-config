@@ -1,6 +1,6 @@
 # claude-config
 
-Shared Claude Code configuration for Windows workstations. It installs a short set of development standards, workflow skills and security safeguards into your Claude Code user folder, and keeps every workstation in sync from one Git repository.
+Shared development standards and skills for Windows workstations. Claude Code support is stable. Codex support is experimental and explicitly opt-in for disposable fixtures. Real-project Codex use requires separate owner approval. [Codex setup and known runtime limitation](docs/configuration.md#codex-instructions-pilot)
 
 - Works as a standard user: no admin rights, no execution policy changes.
 - Safe to rerun. Your own settings and edits are kept, and anything replaced is backed up first.
@@ -70,8 +70,8 @@ Ask in plain words. Claude matches the rigor to the risk: a visual tweak gets a 
 
 | Skill | What it does | Example |
 |---|---|---|
-| `/handoff` | `local`: saves a note for a context reset on this machine, pushing nothing. `remote` (the default): pushes the branch and posts the note on its draft PR for another workstation. | `/handoff local finish the export dialog` |
-| `/resume-project` | Checks the repository state, reads the project notes and the newest local or remote handoff, and lists next steps. | `/resume-project` |
+| `/handoff` | Defaults to a local note or pasteable Markdown. Specify `remote` to prepare a remote handoff and approve its Git and GitHub actions separately. | `/handoff local finish the export dialog` |
+| `/resume-project` | Inspects the checkout and the applicable saved or pasted handoff before proposing any repository changes. | `/resume-project` |
 
 The engineering skills are optional procedures: Claude may start them when a task calls for one, but type them when you want them. The safeguards that must always hold are in the global instructions and settings, not in skills ([how this works](docs/skills.md#instructions-skills-and-enforcement)). `/prompt` and the skills that push, merge, tag or release only run when you type them. Typing `/vult-ship` approves its push, PR and merge; tags and releases are confirmed first. Planning, code review, simplification and launching the app use Claude Code's built-ins: plan mode, `/code-review`, `/security-review`, `/simplify` and `/run`.
 

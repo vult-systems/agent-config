@@ -4,6 +4,8 @@
 .claude.json
 settings.local.json
 claude-config.state.json
+codex-config.state.json
+/.vult-handoff.md
 *.jsonl
 .env
 .env.*

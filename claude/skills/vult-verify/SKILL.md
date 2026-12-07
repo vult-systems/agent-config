@@ -5,7 +5,9 @@ description: Check work against evidence before reporting it done - the check th
 
 # /vult-verify
 
-Scope, if given: $ARGUMENTS
+Claude invocation arguments: $ARGUMENTS
+
+In Codex, use the scope stated after the skill mention. Ignore an unexpanded Claude argument placeholder.
 
 A completion claim is only as good as the check behind it. Match the effort to the claim: a one-line fix needs the one check that shows it works, a multi-part feature needs its requirements reconciled, a visual integration needs to be compared with its reference.
 
@@ -26,12 +28,12 @@ If a check can't run here (hardware, another workstation, a user decision), say 
 
 ## 2. Requirements (substantial or multi-part work)
 
-Re-read what was asked and approved: the request, the issue checklist, the spec, decisions recorded in the PR or project `CLAUDE.md`. List each item and mark it **done** (with its evidence), **changed** (what differs and who approved it) or **missing**. Never drop or reinterpret an approved item silently.
+Re-read the request, issue checklist, spec and decisions recorded in the PR or project instructions. List each item and mark it **done** (with its evidence), **changed** (what differs and who approved it) or **missing**. Never drop or reinterpret an approved item silently.
 
 ## 3. Visual fidelity (substantial UI or design integration)
 
 - Open the actual reference artifacts (mockups, design files, screenshots, the approved study) instead of working from memory or a summary.
-- Run the real interface from source and capture it at the same size and state as the reference: `QWidget.grab()` or a small script for Qt, `/run` or a browser screenshot for web.
+- Run the real interface from source and capture it at the same size and state as the reference using the project's available tools, such as `QWidget.grab()` for Qt or a browser screenshot for web.
 - Compare them side by side, element by element: layout, spacing, sizes, colour, typography, icons, states. List each difference, then fix it or report it.
 - Tests passing doesn't show the UI matches. For small visual tweaks, one screenshot is enough.
 
