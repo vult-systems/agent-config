@@ -181,7 +181,7 @@ $emailPattern = '[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}
 # Allowed: noreply attribution, SSH remotes (git@host), RFC 2606 example and
 # reserved names, and asset names like icon@2x.png.
 $emailAllowed = '(?i)(@users\.noreply\.github\.com|^noreply@github\.com|^noreply@anthropic\.com|^git@.*|@([a-z0-9-]+\.)*example\.(com|org|net)|\.(example|invalid|test|localhost)|\.(png|jpe?g|gif|svg|webp|ico|bmp))$'
-$forbiddenNames = '^(\.credentials\.json|settings\.local\.json|\.claude\.json|claude-config\.state\.json|\.env(\..*)?|.*\.jsonl|.*\.pem)$'
+$forbiddenNames = '^(\.credentials\.json|settings\.local\.json|\.claude\.json|claude-config\.state\.json|\.vult-handoff\.md|\.env(\..*)?|.*\.jsonl|.*\.pem)$'
 $user = $env:USERNAME
 if (-not $user) { $user = $env:USER }
 

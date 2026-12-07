@@ -328,6 +328,17 @@ try {
     $ps = (Get-Process -Id $PID).Path
     & $ps -NoProfile -ExecutionPolicy Bypass -File (Join-Path $vr 'scripts\validate.ps1') -RepoOnly | Out-Null
     Check 'validate passes on a clean copy' ($LASTEXITCODE -eq 0)
+    $noteRepo = Join-Path $work 'note-publish'
+    Copy-Item -LiteralPath $vr -Destination $noteRepo -Recurse
+    $git = Invoke-Git -RepoRoot $noteRepo -Arguments @('init', '--quiet', '--template=')
+    if ($git.Code -ne 0) { throw "Could not initialize note fixture: $($git.Output -join ' ')" }
+    Write-TextFile (Join-Path $noteRepo '.vult-handoff.md') '<!-- handoff -->'
+    $git = Invoke-Git -RepoRoot $noteRepo -Arguments @('check-ignore', '-q', '--', '.vult-handoff.md')
+    Check 'the per-worktree note is ignored' ($git.Code -eq 0)
+    $git = Invoke-Git -RepoRoot $noteRepo -Arguments @('add', '--force', '--', '.vult-handoff.md')
+    if ($git.Code -ne 0) { throw "Could not stage note in fixture: $($git.Output -join ' ')" }
+    $out = & $ps -NoProfile -ExecutionPolicy Bypass -File (Join-Path $noteRepo 'scripts\validate.ps1') -RepoOnly 6>&1 2>&1 | Out-String
+    Check 'validate rejects a force-added handoff note' ($LASTEXITCODE -eq 1 -and $out -match '\.vult-handoff\.md must not be committed')
     $shipDir = Join-Path $vr 'claude\skills\ship'
     New-Item -ItemType Directory -Path $shipDir | Out-Null
     Write-TextFile (Join-Path $shipDir 'SKILL.md') "---`nname: ship`ndescription: clashes with a built-in`n---`n"

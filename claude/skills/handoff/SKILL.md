@@ -32,7 +32,8 @@ Keep it under about 40 lines. Point to repository files, issues, commits and PRs
 ## Handoff - <ISO 8601 date and time with offset> - <branch> @ <commit>
 **Repository:** <owner/repo if known, otherwise checkout directory name>
 **Goal:** <one line; link the issue or spec>
-**Approved decisions:** <decisions and requirements the user approved this session, and where they are recorded>
+**Requirements:** <approved scope, constraints and success criteria>
+**Approved decisions:** <owner decisions and where they are recorded>
 **References:** <design files, mockups, screenshots, specs, by path or URL>
 **Done:** <bullets, with commits>
 **In progress:** <bullets, with file:line>
@@ -45,9 +46,9 @@ Keep it under about 40 lines. Point to repository files, issues, commits and PRs
 
 ## 3a. Local handoff (same workstation or context reset)
 
-- Write the note to the path printed by `git rev-parse --git-path claude-handoff.md`. Keep this filename for existing notes and linked worktrees.
-- If that path is protected or the write is denied, return the same note in a Markdown code block for the user to paste. Keep it out of the worktree and avoid requesting broader access just to save it.
-- Leave the working tree, index, refs and remote state as they are. Report the saved path or pasteable note, then ask the next session to use `/resume-project` in Claude Code or `$resume-project` in Codex.
+- Prefer `.vult-handoff.md` at the current worktree root (`git rev-parse --show-toplevel`). From that root, require the explicit `/.vult-handoff.md` rule in `.gitignore`, a successful `git check-ignore -q -- .vult-handoff.md`, and a successful `git ls-files -- .vult-handoff.md` with no entries. Leave an existing destination alone unless it is a regular file with the `<!-- handoff -->` marker. Skip links, reparse points and anything you cannot verify. Never stage the note or change ignore rules during handoff.
+- Otherwise use the legacy path printed by `git rev-parse --git-path claude-handoff.md` if it is already writable. Apply the same regular-file and marker check to an existing destination. Keep the filename and worktree-specific resolution. If neither location is available, return the same note in a Markdown code block for the user to paste. Avoid requesting broader access just to save it.
+- Leave tracked work, the index, refs and remote state as they are. Report the saved path or pasteable note, then ask the next session to use `/resume-project` in Claude Code or `$resume-project` in Codex.
 
 ## 3b. Remote handoff (another workstation)
 

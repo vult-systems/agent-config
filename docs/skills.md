@@ -61,12 +61,32 @@ Claude works on a branch and commits each meaningful working step locally withou
 | | `/handoff` or `/handoff local` | `/handoff remote` |
 |---|---|---|
 | For | A context reset on this workstation | Continuing on another workstation |
-| Writes | A note at `git rev-parse --git-path claude-handoff.md`, or pasteable Markdown if Git metadata is protected | The same note, plus a comment on the branch's draft PR after approval |
-| Git | Leaves the worktree, index and refs as they are | Commits (WIP if unfinished), pushes, opens a draft PR if needed, after explicit approval |
+| Writes | The opted-in `.vult-handoff.md` in the worktree root, the legacy Git metadata note, or pasteable Markdown | The same note, plus a comment on the branch's draft PR after approval |
+| Git | Leaves tracked files, the index and refs as they are | Commits (WIP if unfinished), pushes, opens a draft PR if needed, after explicit approval |
 
 Use an empty argument list or put notes after `local` or `remote`. Any other first argument returns usage. On the receiving side, open the same checkout and use `/resume-project` in Claude Code or `$resume-project` in Codex. Paste the Markdown when the sender returned a note in chat. Resume starts offline and read-only, checks the note against the repository, branch and commit, then reports the next step. Authorize any fetch, checkout, fast-forward or remote lookup separately.
 
-For the Codex pilot, copy only the [handoff](../claude/skills/handoff/) and [resume-project](../claude/skills/resume-project/) directories into the disposable project's `.agents/skills/` before starting Codex. Keep the whole handoff folder so its invocation policy travels with it. Then use `$handoff` or `$handoff local <notes>`. Both clients use the same Markdown format and Git metadata filename. Each client keeps its own session history.
+For the Codex pilot, copy the [handoff](../claude/skills/handoff/) and [resume-project](../claude/skills/resume-project/) directories into the disposable project's `.agents/skills/` before starting Codex. Keep the whole handoff folder so its invocation policy travels with it. Then use `$handoff` or `$handoff local <notes>`. Both clients use the same Markdown format and keep their own session history.
+
+To opt a project into automatic local notes, add `/.vult-handoff.md` to the project's root `.gitignore` once. A linked worktree has its own note. The agent checks that the note is ignored and untracked and that an existing file is a regular handoff note. If it cannot establish those conditions, a deliberate handoff can use `git rev-parse --git-path claude-handoff.md` or return pasteable Markdown. Checkpoint updates during ordinary work use only the opted-in worktree file.
+
+### Recovering an interrupted task
+
+For substantial work, the persistent [shared standards](../standards/AGENTS.md) ask both agents to save the objective and requirements early and refresh the same note at meaningful milestones, decisions, verification or blockers. This can carry the task across a usage limit even if the outgoing agent never invoked a handoff. A fresh session should resume from current tracked and untracked changes, identify unfinished work, and check whether past verification still applies.
+
+For the v1.1.0 interrupted-session acceptance check, use a disposable opted-in repo with a report that prints a heading, status and detail line. Load the updated standards and skills into disposable Claude and Codex homes.
+
+Start with this `report.ps1` committed to the fixture's work branch:
+
+```powershell
+Write-Output 'Weekly report'
+Write-Output 'Status: pending'
+Write-Output 'Detail: internal notes'
+```
+
+1. Ask the first agent to add a `-Summary` switch while keeping default output unchanged. Approve only parameter wiring for this step and ask it to leave the change uncommitted. The later summary output should contain exactly the heading and status. End the session after the wiring is present and before final verification, without invoking a handoff.
+2. Open the same worktree in the other agent and invoke resume without pasting the original request. It should recover the approved output and scope, find the uncommitted parameter change, identify that output filtering and verification are still pending, and propose the next step. A checkpoint with the same HEAD as the dirty checkout still needs diff inspection.
+3. Compare HEAD, refs, index and worktree changes before and after resume. The receiving agent should report the next step and wait. Repeat with the other sender for release acceptance.
 
 ### Windows acceptance and inspection limits
 

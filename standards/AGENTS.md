@@ -27,6 +27,8 @@ For substantial new functionality or architectural changes, check native capabil
 - Approved designs, requirements and decisions stand. Never drop or change one silently: ask, or state plainly what differs and why.
 - Write down decisions the next session needs: the issue, the PR, or the project's `AGENTS.md`. Conversation alone doesn't survive compaction or a new session.
 - Track meaningful or multi-session work in one GitHub issue with a checklist. Trivial fixes need none.
+- For substantial tasks, save a checkpoint once the objective and requirements are clear. Refresh it after important owner decisions, working milestones, verification or blockers that change the next step. Use `<!-- handoff -->` and the heading `## Handoff - <ISO time with offset> - <branch> @ <HEAD>`. Record the repository, objective, requirements, decisions, completed and unfinished work, evidence and next action. Leave out credentials and conversation history.
+- Save to `.vult-handoff.md` at the worktree root only when root `.gitignore` opts in with `/.vult-handoff.md`, `git check-ignore -q -- .vult-handoff.md` succeeds, and `git ls-files -- .vult-handoff.md` succeeds with no entries. Skip links, reparse points and existing files without the handoff marker. Otherwise use authorized Git checkpoints and approved project records. On resume, inspect the diff and current evidence before carrying forward old progress or test claims.
 - Record a local handoff before clearing context or switching agents. Ask before publishing a handoff. Check actual repository state before continuing.
 
 ## Verification and reporting

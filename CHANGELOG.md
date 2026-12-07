@@ -7,6 +7,7 @@ Notable changes, newest first. Versions follow [Semantic Versioning](https://sem
 ### Added
 
 - Canonical project instructions in `AGENTS.md` and one source for workstation engineering standards, with Claude's managed block and opt-in Codex instructions.
+- An opt-in, ignored note per worktree that carries handoffs and substantial-task checkpoints. Resume reconciles it with current changes when a session ends unexpectedly.
 
 ### Changed
 
