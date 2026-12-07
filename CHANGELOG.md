@@ -6,8 +6,7 @@ Notable changes, newest first. Versions follow [Semantic Versioning](https://sem
 
 ### Added
 
-- Opt-in Codex sync and rollback for the shared standards, handoff and resume, and the verification, debugging and production-audit skills.
-
+- Experimental, opt-in Codex sync and rollback for the shared standards and five skills. Claude Code setup stays the default.
 - Canonical project instructions in `AGENTS.md` and one source for workstation engineering standards, with Claude's managed block and opt-in Codex instructions.
 - An opt-in, ignored note per worktree that carries handoffs and substantial-task checkpoints. Resume reconciles it with current changes when a session ends unexpectedly.
 
@@ -15,6 +14,10 @@ Notable changes, newest first. Versions follow [Semantic Versioning](https://sem
 
 - `/prompt` also considers whether independent delegation (subagents) would improve research, context efficiency, implementation or verification, when the work partitions without coordination overhead. It stays an optional consideration for the user to accept, based on a transcript audit of subagent use.
 - Handoffs default to local, support pasteable Markdown in Claude Code and Codex, and require explicit approval for remote actions. Resume inspects the checkout before proposing any changes.
+
+### Known limitations
+
+- A Codex CLI 0.174.0 native patch created a file outside the intended Windows MXC workspace in a disposable test. Interactive secret enforcement remains unverified, and real-project Codex use requires separate owner approval. [Security acceptance record](docs/configuration.md#v110-interactive-boundary-result)
 
 ## v1.0.0
 
