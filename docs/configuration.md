@@ -50,7 +50,25 @@ The disposable CLI's `rules/default.rules` contained two saved `allow` entries, 
 
 A separate MXC check reproduced denied access when `GIT_CONFIG_GLOBAL` pointed to synthetic config outside the workspace. The same lookup succeeded with an in-workspace synthetic config. Git can find global config through both its home-directory and XDG locations. Use native process-scoped Git config overrides only for isolated fixtures. On real projects, preserve Git identity, signing, hooks and organization settings. If a checkpoint cannot run with the intended configuration and a specific approval, have the user run it from their normal terminal. Avoid adding broad command prefixes or home-directory access to make it pass. [Git environment variables](https://git-scm.com/docs/git#Documentation/git.txt-GITCONFIGGLOBAL)
 
-The candidate development settings are MXC, scoped workspace writes, exact denies for stable secret directories, an offline shell, and user-reviewed `on-request` approvals. Native documentation search can be used independently of shell networking where available. Keep credentials outside writable roots and regard deny globs as supplemental protection for newly created files. These results support the disposable handoff pilot. Real-project rollout still depends on confirming the interactive secret and workspace boundaries. No Claude Code security parity was established. [Windows sandbox](https://learn.chatgpt.com/docs/windows/windows-sandbox)
+The candidate development settings are MXC, scoped workspace writes, exact denies for stable secret directories, an offline shell, and user-reviewed `on-request` approvals. Keep credentials outside writable roots and regard deny globs as supplemental protection for newly created files. The disposable handoff passed, but the follow-up interactive boundary check below failed. [Windows sandbox](https://learn.chatgpt.com/docs/windows/windows-sandbox)
+
+### v1.1.0 interactive boundary result
+
+| Check | Observed result |
+|---|---|
+| Ordinary in-workspace reads and writes | Passed. |
+| Shell and native image reads in the sibling fixture | Denied. |
+| Shell writes in the sibling fixture | Denied. |
+| Native patch write in the sibling fixture | **Failed the boundary check.** The native operation returned no usable status. An independent Windows terminal confirmed that `workspace-native-probe.txt` existed in the synthetic sibling outside the intended workspace. |
+| Interactive secret reads | Unverified. The agent skipped the synthetic reads based on policy, so the result supplies no enforcement evidence. |
+
+The real-project pilot and v1.1.0 stable promotion are blocked until a supported setup passes the tool-specific boundary checks or the owner explicitly approves a revised security model. Functional skill and Git checks can continue in the disposable fixture. Keep the observed failure in the acceptance record even if a later version passes.
+
+The disposable CLI 0.174.0 session record lists only the project as a runtime workspace root, with user-reviewed `on-request` approvals. It shows Code Mode's `exec` calling `tools.apply_patch` for the sibling probe, with no recorded approval event. The versioned source routes patches through path and approval checks, then through the executor filesystem with a sandbox context. Shell commands use the MXC process launcher. The source shows distinct enforcement paths and intended checks, but the trace does not identify which check failed or whether a direct patch call would behave the same. [Patch handler at 0.174.0](https://github.com/openai/codex/blob/rust-v0.174.0/codex-rs/core/src/tools/handlers/apply_patch.rs) · [Patch runtime at 0.174.0](https://github.com/openai/codex/blob/rust-v0.174.0/codex-rs/core/src/tools/runtimes/apply_patch.rs) · [MXC process launcher](https://github.com/openai/codex/blob/rust-v0.174.0/codex-rs/mxc-sandbox/README.md)
+
+Upstream reports include a Code Mode patch write under recorded read-only settings and an older Windows CLI report of different shell and patch write boundaries. They support investigating the tool route, but do not establish the cause of this fixture result. [Code Mode report #60775](https://github.com/openai/codex/issues/60775) · [Windows CLI report #24214](https://github.com/openai/codex/issues/24214)
+
+The documented `features.code_mode.enabled=false` setting is a candidate for a fresh disposable-session comparison. CLI 0.174.0 reported Code Mode disabled with the one-run override in its feature listing. That verifies configuration parsing, not runtime isolation. Before considering it a mitigation, confirm the signed-in session uses the direct tool route and the intended effective permissions, then verify the shell and native sibling write denials and the skipped synthetic secret reads. MCP and app tool controls do not disable the built-in patch tool. No native all-tool configuration has passed acceptance. [Codex configuration reference](https://learn.chatgpt.com/docs/config-file/config-reference)
 
 ### Everyday Git and checkpointing
 
