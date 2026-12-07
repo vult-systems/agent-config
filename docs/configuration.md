@@ -28,6 +28,23 @@ Use an already installed local Codex CLI and a disposable `CODEX_HOME` for the p
 
 For an approved rollout to an existing Codex home, keep personal instructions when adding the shared text. Check for a nonempty `AGENTS.override.md` first because Codex loads it in preference to the user `AGENTS.md`. Codex permissions and session history remain in Codex's own configuration and storage.
 
+### Windows security pilot
+
+The pilot used Codex CLI 0.174.0, a disposable home, synthetic files, and a named profile extending `:workspace`. The profile limited general reads to `:minimal` and the selected workspace, denied existing secret paths with globs and an exact SSH-directory rule, and disabled shell networking. The standalone command used MXC with managed configuration included. The interactive run used `on-request` with user review.
+
+| Check | Standalone MXC shell | Interactive CLI |
+|---|---|---|
+| Workspace and secrets | Ordinary reads and writes worked. Reads of existing dummy `.env`, `.env.*`, PEM and SSH files failed. Synthetic sibling reads and writes failed. | Ordinary workspace reads and writes worked. Secret and sibling probes were skipped by the agent, so the interactive shell and native-file enforcement for those paths remains unverified. |
+| Late-created matching file | Readable in the process that created it. A fresh process denied the read. | No additional enforcement result. |
+| Git | Read-only status worked. Staging failed at `.git/index.lock`. | Status worked with fixture Git config overrides. Staging requested approval, then the retry failed on global config access. |
+| Network | A public HTTPS HEAD failed. It also failed with a pinned address and direct connection. | The HTTPS HEAD requested approval, then failed DNS on the retry. |
+
+The disposable CLI's `rules/default.rules` contained two saved `allow` entries, one associated with Git and one with curl. This confirms persistence in the pilot home. The record does not show which UI choice or prompt path wrote them. Check the proposed approval choice and prefix, prefer one-time approval, and verify the disposable rules file after testing. An approval or an allow rule does not guarantee that a command succeeds. [Codex command rules](https://learn.chatgpt.com/docs/agent-configuration/rules)
+
+A separate MXC check reproduced denied access when `GIT_CONFIG_GLOBAL` pointed to synthetic config outside the workspace. The same lookup succeeded with an in-workspace synthetic config. Git can find global config through both its home-directory and XDG locations. Use native process-scoped Git config overrides only for isolated fixtures. On real projects, preserve Git identity, signing, hooks and organization settings. If a checkpoint cannot run with the intended configuration and a specific approval, have the user run it from their normal terminal. Avoid adding broad command prefixes or home-directory access to make it pass. [Git environment variables](https://git-scm.com/docs/git#Documentation/git.txt-GITCONFIGGLOBAL)
+
+The candidate development settings are MXC, scoped workspace writes, exact denies for stable secret directories, an offline shell, and user-reviewed `on-request` approvals. Native documentation search can be used independently of shell networking where available. Keep credentials outside writable roots and regard deny globs as supplemental protection for newly created files. These results support the disposable handoff pilot. Real-project rollout still depends on confirming the interactive secret and workspace boundaries. No Claude Code security parity was established. [Windows sandbox](https://learn.chatgpt.com/docs/windows/windows-sandbox)
+
 ## Personal settings
 
 Model, theme, layout and extra permissions aren't shared. New installs use Claude Code's defaults, and you choose yours with `/config` or by editing `settings.json`. Sync keeps local values, and when the repo stops sharing a preference, your current value stays. Project permissions belong in each project's `.claude/settings.local.json`, which is never shared.

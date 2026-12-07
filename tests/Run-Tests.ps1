@@ -74,6 +74,7 @@ try {
     $r = Install $sb
     Check 'no conflicts' ($r.Conflicts.Count -eq 0)
     Check 'skills installed' (Test-Path (HomeFile $sb 'skills/vult-ship/SKILL.md'))
+    Check 'handoff explicit-invocation metadata travels with the skill' ((Read-TextFile (HomeFile $sb 'skills/handoff/agents/openai.yaml')) -match 'allow_implicit_invocation: false')
     Check 'skill templates installed' (Test-Path (HomeFile $sb 'skills/init-project/templates/CLAUDE.md'))
     Check 'adapted skill installed with attribution' ((Test-Path (HomeFile $sb 'skills/vult-verify/SKILL.md')) -and (Test-Path (HomeFile $sb 'skills/vult-verify/ATTRIBUTION.md')))
     $md = Read-TextFile (HomeFile $sb 'CLAUDE.md')

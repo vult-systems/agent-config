@@ -36,7 +36,7 @@ The configuration works in three layers, and only the first and last can be reli
 - **Specialized skills** are optional procedures. Claude may start `/vult-debug`, `/vult-verify`, `/issue`, `/production-audit` and `/resume-project` when a task calls for one, but don't count on it: across 34 real sessions and 6,115 tool calls on one workstation, Claude started no skill on its own. Type the skill when you want its procedure. The safeguards above don't depend on skills.
 - **Deterministic enforcement** holds regardless of what Claude decides: the permission deny list in `settings.json`, branch protection and required checks on GitHub, and `validate.ps1`.
 
-User-directed workflows run only when you type them: `/prompt`, `/vult-ship`, `/hotfix`, `/release-candidate`, `/promote-stable`, `/handoff` and `/init-project`. Typing `/vult-ship` approves its normal steps (push, PR, review, squash merge once required checks pass, branch cleanup); tags and releases are confirmed first, and its review and verification steps run every time because you started it.
+User-directed workflows run only when you type them: `/prompt`, `/vult-ship`, `/hotfix`, `/release-candidate`, `/promote-stable`, `/handoff` and `/init-project`. Invoking a skill selects the procedure. Destructive or external actions require explicit authorization under the shared standards.
 
 To see how skills are actually used on your workstation, run `.\evals\Get-SkillUse.ps1` from the repository. It counts skills Claude started and commands you typed in your local session transcripts, and prints no transcript content.
 
@@ -46,7 +46,7 @@ To see how skills are actually used on your workstation, run `.\evals\Get-SkillU
 
 ## Checkpoints and merging
 
-Claude works on a branch and commits each meaningful working step locally without asking, so progress survives a crash or a context reset. Nothing is pushed until `/vult-ship`, `/handoff remote` or your request. `/vult-ship` squash-merges by default, so the default branch gets one commit per PR; it keeps the individual commits with a merge commit when each one matters on its own.
+Claude works on a branch and commits each meaningful working step locally without asking, so progress survives a crash or a context reset. Pushing requires explicit authorization. `/vult-ship` squash-merges by default, so the default branch gets one commit per PR; it keeps the individual commits with a merge commit when each one matters on its own.
 
 ## Built-in Claude Code features we rely on
 
@@ -58,13 +58,15 @@ Claude works on a branch and commits each meaningful working step locally withou
 
 ## Handoff and resume
 
-| | `/handoff local` | `/handoff remote` (or `/handoff`) |
+| | `/handoff` or `/handoff local` | `/handoff remote` |
 |---|---|---|
 | For | A context reset on this workstation | Continuing on another workstation |
-| Writes | A note in `.git/claude-handoff.md` (never committed) | The same note, plus a comment on the branch's draft PR |
-| Git | Nothing committed or pushed | Commits (WIP if unfinished), pushes, opens a draft PR if needed |
+| Writes | A note at `git rev-parse --git-path claude-handoff.md`, or pasteable Markdown if Git metadata is protected | The same note, plus a comment on the branch's draft PR after approval |
+| Git | Leaves the worktree, index and refs as they are | Commits (WIP if unfinished), pushes, opens a draft PR if needed, after explicit approval |
 
-The note records approved decisions, reference artifacts, Git state, done and outstanding work, verification status and running processes, and points to repository files instead of restating them. `/resume-project` reads the newer of the two notes, compares it with the actual repository, and never discards local work.
+Use an empty argument list or put notes after `local` or `remote`. Any other first argument returns usage. On the receiving side, open the same checkout and use `/resume-project` in Claude Code or `$resume-project` in Codex. Paste the Markdown when the sender returned a note in chat. Resume starts offline and read-only, checks the note against the repository, branch and commit, then reports the next step. Authorize any fetch, checkout, fast-forward or remote lookup separately.
+
+For the Codex pilot, copy only the [handoff](../claude/skills/handoff/) and [resume-project](../claude/skills/resume-project/) directories into the disposable project's `.agents/skills/` before starting Codex. Keep the whole handoff folder so its invocation policy travels with it. Then use `$handoff` or `$handoff local <notes>`. Both clients use the same Markdown format and Git metadata filename. Each client keeps its own session history.
 
 ## Releases
 

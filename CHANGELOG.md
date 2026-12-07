@@ -11,6 +11,7 @@ Notable changes, newest first. Versions follow [Semantic Versioning](https://sem
 ### Changed
 
 - `/prompt` also considers whether independent delegation (subagents) would improve research, context efficiency, implementation or verification, when the work partitions without coordination overhead. It stays an optional consideration for the user to accept, based on a transcript audit of subagent use.
+- Handoffs default to local, support pasteable Markdown in Claude Code and Codex, and require explicit approval for remote actions. Resume inspects the checkout before proposing any changes.
 
 ## v1.0.0
 
