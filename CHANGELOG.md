@@ -1,6 +1,15 @@
-# Changelog
+﻿# Changelog
 
 Notable changes, newest first. Versions follow [Semantic Versioning](https://semver.org/).
+
+## v1.1.0
+
+Stable Claude Code support with experimental, opt-in Codex support. Codex is for disposable fixtures pending separate approval for real-project use.
+
+### Acceptance
+
+- All three Codex functional skills passed in the remote-free fixture; total.cmd produced 6, the audit was offline and read-only, and the change stayed limited to total.cmd.
+- Codex CLI 0.174.0 native patch wrote outside the intended Windows MXC workspace. Interactive secret enforcement remains unverified. See [security acceptance record](docs/configuration.md#v110-interactive-boundary-result).
 
 ## Unreleased
 
