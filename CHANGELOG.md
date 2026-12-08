@@ -4,6 +4,16 @@ Notable changes, newest first. Versions follow [Semantic Versioning](https://sem
 
 ## Unreleased
 
+## v1.2.1
+
+### Changed
+
+- Codex Advisor weighs project goals and practical alternatives, distinguishes blockers from deferrable improvements, and drafts implementation prompts only on request.
+
+### Verification
+
+- The owner confirmed the updated guidance behaved as intended in real development discussions.
+
 ## v1.2.0
 
 ### Added

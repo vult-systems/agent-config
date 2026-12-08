@@ -52,6 +52,7 @@ CI (`.github/workflows/ci.yml`) runs on pull requests, pushes to `main` and manu
 
 ## Current state
 
+- **v1.2.1** refines Codex Advisor's development guidance. The owner validated it in real development discussions.
 - **v1.2.0** adds optional Codex Advisor. The owner verified the authenticated launcher, four native skills and project-scoped transcript retrieval in Render Queue. The v1.1.0 Windows runtime limitations and real-project approval requirement remain in force.
 - **v1.1.0** added experimental opt-in Codex sync, shared standards and five skills. The Windows native-patch boundary check failed and interactive secret enforcement remains unverified.
 - **v1.0.0**, the first stable release: rc.6 plus the work planned as v1.1.0 (#27), released directly by owner decision without another RC. Deletion-first refinement against rc.6, `/prompt`, checkpoint commits, provisional `/code-review` trigger, `AGENTS.md` support, optional evals. Decisions and eval findings are in #27.
