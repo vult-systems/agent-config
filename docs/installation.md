@@ -7,7 +7,7 @@ The quick start is in the [README](../README.md#new-workstation-setup). This pag
 `install.ps1` is the fresh-workstation entry point. It is short so you can read it before running it, and it needs nothing preinstalled (`curl.exe` ships with Windows 10 and 11). It:
 
 1. Uses Git if it's present, or offers to install Git for Windows for your user only.
-2. Clones this repository to `%USERPROFILE%\repos\claude-config`, or reuses an existing clone there. It never deletes or overwrites a folder.
+2. Clones this repository to `%USERPROFILE%\repos\agent-config`. If that folder is absent, it reuses an existing official clone at `%USERPROFILE%\repos\claude-config`. Both official HTTPS URLs are accepted. It never deletes or overwrites a folder.
 3. Runs `setup.cmd` from the clone.
 
 | Option | Effect |
@@ -17,7 +17,32 @@ The quick start is in the [README](../README.md#new-workstation-setup). This pag
 | `-DryRun` | Report what would be installed or cloned, change nothing. |
 | `-Yes`, `-NonInteractive`, `-NoInstall` | Same meaning as for setup (below), and passed on to it. |
 
-Any other option, such as `-SkipAuth` or `-Force`, is passed to setup. To review the whole repository first, clone it yourself (`git clone https://github.com/vult-systems/claude-config`) and run `setup.cmd` from the clone.
+Any other option, such as `-SkipAuth` or `-Force`, is passed to setup. To review the whole repository first, clone it yourself (`git clone https://github.com/vult-systems/agent-config`) and run `setup.cmd` from the clone.
+
+## Update an existing checkout
+
+In PowerShell, enter your existing checkout. Check that it is on a clean `main` tracking `origin/main` before updating. For a direct clone of the official repository, set the canonical remote and update with a fast-forward:
+
+```powershell
+Set-Location (Join-Path $HOME 'repos\claude-config')
+git status --short --branch
+git remote -v
+```
+
+Use your actual checkout path if it differs. On a fork, keep the fork's remote. On a clean official checkout, run:
+
+```powershell
+git remote set-url origin https://github.com/vult-systems/agent-config.git
+git pull --ff-only
+.\scripts\sync.ps1 -NoPull -DryRun
+.\scripts\sync.ps1 -NoPull
+```
+
+Stop if the pull fails or the preview reports conflicts, and review local changes before applying. If you already opted into Codex sync, run `.\scripts\sync-codex.ps1 -DryRun` and then `.\scripts\sync-codex.ps1`. If you use Codex Advisor, add `-Advisor` to both Codex commands. Start a fresh session to pick up the updated instructions.
+
+### Optionally rename the checkout folder
+
+Close sessions and tools using the checkout. From its parent directory, run `Rename-Item -LiteralPath .\claude-config -NewName agent-config` after confirming `agent-config` is absent. Replace absolute references to the old folder in shortcuts, scheduled jobs, and PowerShell profile functions or aliases, especially calls to `scripts\codex-advisor.ps1`. In both Windows PowerShell and PowerShell 7, use `$PROFILE | Format-List * -Force` to list profile paths. Edit only references to the checkout directory and open a fresh shell to verify the launcher resolves. Installed state and backups stay in their existing locations.
 
 ## setup.cmd
 
@@ -53,7 +78,7 @@ If setup is interrupted or a step fails, fix the problem and run it again. Finis
 | Tool | Sign in | Check | Credentials live in |
 |---|---|---|---|
 | GitHub CLI | `gh auth login --web` | `gh auth status` | Windows Credential Manager |
-| git over HTTPS | Git Credential Manager (browser, on first clone) or `gh auth setup-git` | `git ls-remote https://github.com/vult-systems/claude-config` | Windows Credential Manager |
+| git over HTTPS | Git Credential Manager (browser, on first clone) or `gh auth setup-git` | `git ls-remote https://github.com/vult-systems/agent-config` | Windows Credential Manager |
 | Claude Code | `claude auth login` (or `/login` in a session) | `claude auth status` | your Claude home, outside this repo |
 
 Setup offers `gh auth setup-git` only if git can't already reach GitHub. For your git `user.name` and `user.email`, it suggests your GitHub name and your private `...@users.noreply.github.com` address, which keeps your email out of public commit history. Use your own identity.

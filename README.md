@@ -1,4 +1,4 @@
-# claude-config
+# agent-config
 
 Shared development standards and skills for Windows workstations. Claude Code support is stable. Codex support is experimental and opt-in. Real-project use requires owner approval. [Codex setup and known runtime limitation](docs/configuration.md#codex-instructions-pilot)
 
@@ -14,14 +14,14 @@ Open **Windows PowerShell** as yourself (not as administrator; PowerShell 7 isn'
 
 ```powershell
 cd $HOME
-curl.exe -fsSLo .\install.ps1 https://raw.githubusercontent.com/vult-systems/claude-config/main/install.ps1
+curl.exe -fsSLo .\install.ps1 https://raw.githubusercontent.com/vult-systems/agent-config/main/install.ps1
 notepad .\install.ps1
 powershell -NoProfile -ExecutionPolicy RemoteSigned -File .\install.ps1
 ```
 
 In Command Prompt, start with `cd /d "%USERPROFILE%"` instead; the other lines are the same.
 
-The installer gets Git, clones this repository to `%USERPROFILE%\repos\claude-config` and runs `setup.cmd`. Setup asks before it installs or removes anything, then signs you in to GitHub and Claude Code where needed. If you already have a clone, run `setup.cmd` from its folder.
+The installer gets Git, clones to `%USERPROFILE%\repos\agent-config` on new workstations, and runs `setup.cmd`. Setup asks before it installs or removes anything, then signs you in to GitHub and Claude Code where needed. Existing checkouts can stay where they are. See [updating an existing checkout](docs/installation.md#update-an-existing-checkout).
 
 When it finishes, open a new terminal, start `claude` and type `/` to see the skills. Options, sign-in details and what each step does are in [Installation](docs/installation.md).
 

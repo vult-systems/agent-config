@@ -1,6 +1,6 @@
 # Security policy
 
-claude-config runs on workstations. It installs software for the current user, edits the user `PATH`, and writes Claude Code settings and instructions. Problems in it can affect every machine that syncs it, so security reports are welcome.
+agent-config runs on workstations. It installs software for the current user, edits the user `PATH`, and writes Claude Code settings and instructions. Problems in it can affect every machine that syncs it, so security reports are welcome.
 
 ## Supported versions
 
