@@ -7,7 +7,15 @@ Notable changes, newest first. Versions follow [Semantic Versioning](https://sem
 ### Changed
 
 - Rename the project to agent-config. New installations prefer the new checkout folder, and the installer continues to recognize existing official checkouts and both repository URLs.
-- Codex Advisor reviews lead with numbered owner steps in execution order, retaining complete command blocks, non-secret operational values, inventory items, wait points and pasteable replies. Project-scoped retrieval preserves the full handoff and reports retrieval failures separately from repository findings.
+- Codex Advisor uses project-scoped transcript retrieval compatible with constrained PowerShell. Reviews preserve complete command blocks, non-secret operational values and inventory items, separate owner and Claude responsibilities, and order owner steps by dependencies and location. Retrieval failures are reported separately from repository findings.
+
+### Verification
+
+- Read-only CLI replays of real handoffs verified exact command preservation, the no-owner-action case and current-workstation-first ordering. The owner also confirmed improved retrieval and easier-to-read numbered steps in interactive use.
+
+### Known limitations
+
+- Long Advisor handoffs can still be verbose and hard to scan. Transcript secret detection is best-effort.
 
 ## v1.2.1
 
