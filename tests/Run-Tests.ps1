@@ -377,6 +377,53 @@ try {
         (Read-TextFile $instructions) -match 'New shared rule' -and (Read-TextFile $debugSkill) -match 'Updated debug skill')
     Check 'Codex sync leaves the disposable Claude home absent' (-not (Test-Path $sb.Home))
 
+    Write-Host '== optional Codex Advisor'
+    Copy-Item -LiteralPath (Join-Path $repoRoot 'codex') -Destination $sb.Repo -Recurse
+    $advisorLauncher = Join-Path $sb.Repo 'scripts\codex-advisor.ps1'
+    $advisorBin = Join-Path (Split-Path -Parent $sb.Repo) 'advisor-bin'
+    Write-TextFile (Join-Path $advisorBin 'codex.cmd') "@echo off`r`necho %*`r`nexit /b 0`r`n"
+    $launch = Invoke-WithEnv @{ PATH = $advisorBin } { & $ps -NoProfile -ExecutionPolicy Bypass -File $advisorLauncher }
+    Check 'Advisor launcher starts Codex with fixed read-only options and instructions' ($LASTEXITCODE -eq 0 -and
+        $launch -match '--no-daemon --sandbox read-only --ask-for-approval never' -and
+        $launch -match 'developer_instructions=Act as a read-only technical advisor')
+    $advisorSkill = Join-Path $agentsHome 'skills\review-claude'
+    & $ps @codexArgs -Advisor -DryRun | Out-Null
+    Check 'Advisor preview leaves skills absent' ($LASTEXITCODE -eq 0 -and -not (Test-Path $advisorSkill))
+    & $ps @codexArgs -Advisor | Out-Null
+    $advisorExit = $LASTEXITCODE
+    $installedPolicies = @('advise', 'review-claude', 'prompt', 'review-push') | ForEach-Object {
+        $dir = Join-Path $agentsHome "skills\$_"
+        (Test-Path (Join-Path $dir 'SKILL.md')) -and
+            ((Read-TextFile (Join-Path $dir 'agents\openai.yaml')) -match 'allow_implicit_invocation: false')
+    }
+    Check 'Advisor sync installs four explicit skills and preserves Codex settings' ($advisorExit -eq 0 -and
+        $false -notin $installedPolicies -and (Read-TextFile $settings) -ceq 'personal settings')
+    $reader = Join-Path $advisorSkill 'Get-ClaudeResponses.ps1'
+    Check 'Fresh Advisor install has no transcript script' (-not (Test-Path -LiteralPath $reader))
+
+    & $ps -NoProfile -ExecutionPolicy Bypass -File $restore -CodexRoot $agentsHome -Latest | Out-Null
+    Check 'Advisor skills roll back through existing Codex restore' ($LASTEXITCODE -eq 0 -and
+        -not (Test-Path (Join-Path $advisorSkill 'SKILL.md')) -and (Test-Path $debugSkill))
+
+    $legacySource = Join-Path $sb.Repo 'codex\skills\review-claude\Get-ClaudeResponses.ps1'
+    Write-TextFile $legacySource '# previous reader'
+    & $ps @codexArgs -Advisor | Out-Null
+    Check 'Legacy Advisor fixture installed the reader' ($LASTEXITCODE -eq 0 -and (Test-Path -LiteralPath $reader))
+    Remove-Item -LiteralPath $legacySource
+    $previewReader = & $ps @codexArgs -Advisor -DryRun 6>&1
+    Check 'Advisor preview reports retirement and keeps the reader' ($LASTEXITCODE -eq 0 -and
+        (Test-Path -LiteralPath $reader) -and ($previewReader -join "`n") -match 'remove skills/review-claude/Get-ClaudeResponses\.ps1')
+    Write-TextFile $reader '# personal reader edit'
+    & $ps @codexArgs -Advisor | Out-Null
+    Check 'Advisor preserves a locally changed reader' ($LASTEXITCODE -eq 2 -and
+        (Read-TextFile $reader) -ceq '# personal reader edit')
+    Write-TextFile $reader '# previous reader'
+    & $ps @codexArgs -Advisor | Out-Null
+    Check 'Advisor upgrade retires the unchanged reader' ($LASTEXITCODE -eq 0 -and -not (Test-Path -LiteralPath $reader))
+    & $ps -NoProfile -ExecutionPolicy Bypass -File $restore -CodexRoot $agentsHome -Latest | Out-Null
+    Check 'Advisor rollback restores the retired reader' ($LASTEXITCODE -eq 0 -and
+        (Read-TextFile $reader) -ceq '# previous reader')
+
     Write-Host '== validate rejects skills named after built-in commands (#3)'
     $vr = Join-Path $work 'validate-repo'
     New-Item -ItemType Directory -Path $vr | Out-Null

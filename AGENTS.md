@@ -52,6 +52,8 @@ CI (`.github/workflows/ci.yml`) runs on pull requests, pushes to `main` and manu
 
 ## Current state
 
+- **v1.2.0** adds optional Codex Advisor. The owner verified the authenticated launcher, four native skills and project-scoped transcript retrieval in Render Queue. The v1.1.0 Windows runtime limitations and real-project approval requirement remain in force.
+- **v1.1.0** added experimental opt-in Codex sync, shared standards and five skills. The Windows native-patch boundary check failed and interactive secret enforcement remains unverified.
 - **v1.0.0**, the first stable release: rc.6 plus the work planned as v1.1.0 (#27), released directly by owner decision without another RC. Deletion-first refinement against rc.6, `/prompt`, checkpoint commits, provisional `/code-review` trigger, `AGENTS.md` support, optional evals. Decisions and eval findings are in #27.
 - Post-release: the remaining manual checks from #2 run in #28, with the risk accepted by the owner. A regression gets a patch release (`/hotfix`) with its own issue and a regression test. A passive two-week observation with `evals/Get-SkillUse.ps1` decides whether the `/code-review` trigger and checkpoint commits stay.
 - **v1.0.0-rc.6**: lean standards, an approved exception to the freeze. Removes the session modes and `production-reviewer`, shortens the global `CLAUDE.md` (rigor follows risk), adds `/vult-debug`, `/vult-verify` and local handoffs. Also ships the README install fix (#24) and the develop/validate/ship separation (#25).

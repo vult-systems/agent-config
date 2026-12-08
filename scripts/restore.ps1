@@ -76,7 +76,8 @@ $backedUp = @($manifest['backedUp'] | Where-Object { $_ })
 $created = @($manifest['created'] | Where-Object { $_ })
 if ($CodexRoot) {
     foreach ($rel in ($backedUp + $created)) {
-        if ($rel -notmatch '^(AGENTS\.md|codex-config\.state\.json|skills/(handoff|resume-project|vult-debug|vult-verify|production-audit)/(SKILL\.md|ATTRIBUTION\.md|agents/openai\.yaml))$') {
+        if ($rel -notmatch '^(AGENTS\.md|codex-config\.state\.json|skills/(handoff|resume-project|vult-debug|vult-verify|production-audit)/(SKILL\.md|ATTRIBUTION\.md|agents/openai\.yaml))$' -and
+            $rel -notmatch '^skills/(?:(advise|review-claude|prompt|review-push)/(SKILL\.md|agents/openai\.yaml)|review-claude/Get-ClaudeResponses\.ps1)$') {
             throw "Unexpected path in Codex backup: $rel"
         }
         Assert-CodexSyncPath (Join-Path $claudeHome (ConvertTo-NativeRel $rel))
