@@ -2,6 +2,8 @@
 
 Shared development standards and skills for Windows workstations. Claude Code support is stable. Codex support is experimental and explicitly opt-in for disposable fixtures. Real-project Codex use requires separate owner approval. [Codex setup and known runtime limitation](docs/configuration.md#codex-instructions-pilot)
 
+[Codex Advisor](docs/configuration.md#codex-advisor) adds an optional read-only launcher and four advisory skills.
+
 - Works as a standard user: no admin rights, no execution policy changes.
 - Safe to rerun. Your own settings and edits are kept, and anything replaced is backed up first.
 - Use it as is, or fork it as your team's shared configuration ([team setup](docs/team-setup.md)).

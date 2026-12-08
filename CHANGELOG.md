@@ -15,6 +15,7 @@ Stable Claude Code support with experimental, opt-in Codex support. Codex is for
 
 ### Added
 
+- Optional Codex Advisor launcher and four explicit advisory skills, installed through the existing Codex sync.
 - Experimental, opt-in Codex sync and rollback for the shared standards and five skills. Claude Code setup stays the default.
 - Canonical project instructions in `AGENTS.md` and one source for workstation engineering standards, with Claude's managed block and opt-in Codex instructions.
 - An opt-in, ignored note per worktree that carries handoffs and substantial-task checkpoints. Resume reconciles it with current changes when a session ends unexpectedly.

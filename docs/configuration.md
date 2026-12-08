@@ -35,6 +35,16 @@ Set `$fixture` to the disposable checkout's full path. For an approved workstati
 
 Review the preview before applying. Exit code 2 reports a nonempty `AGENTS.override.md`, an edited managed block, or an existing skill with conflicting files. Those items stay in place. When the preview succeeds, use the same command without `-DryRun`. Unrelated files stay personal. Use `.\scripts\restore.ps1 -CodexRoot <home> -List` or `-Name <backup>` for either destination. Restore both destinations if rolling back a sync that updated both. Claude retains its existing setup, sync and backup commands.
 
+### Codex Advisor
+
+Advisor is an optional interactive CLI workflow for advice, independent review and drafting Claude Code prompts. The existing pilot scope and real-project approval requirement apply.
+
+On each workstation, install and sign in to Codex separately. From an up-to-date clone of this repository, preview the shared Codex sync with `.\scripts\sync-codex.ps1 -Advisor -DryRun`, then apply with `.\scripts\sync-codex.ps1 -Advisor`. After updating the clone, rerun the same sync and start a fresh session. Advisor uses the existing conflict checks and backup/restore commands. Keep the clone available for the launcher, which reads the current advisory instructions at startup.
+
+From the checkout you want to discuss, invoke the config clone's `scripts/codex-advisor.ps1` by full path using PowerShell's call operator (`&`). It starts Codex in the current directory with a read-only sandbox and approval policy `never`. Invoke a skill explicitly with `$advise`, `$review-claude`, `$prompt`, or `$review-push`. The launcher sets session options for that invocation. The Windows runtime limitations below still apply.
+
+Use `$review-claude` with a task-specific term from Claude's answer. It looks under `CLAUDE_CONFIG_DIR` or `~/.claude` for completed main-session responses from the current project or worktree root. The matching excerpt enters the Codex session as tool output. Credential redaction is best-effort. If the transcript contains restricted material or workstation policy prevents access, paste a sanitized excerpt instead. Use only source queries that can be shared publicly.
+
 ### Windows security pilot
 
 The pilot used Codex CLI 0.174.0, a disposable home, synthetic files, and a named profile extending `:workspace`. The profile limited general reads to `:minimal` and the selected workspace, denied existing secret paths with globs and an exact SSH-directory rule, and disabled shell networking. The standalone command used MXC with managed configuration included. The interactive run used `on-request` with user review.
