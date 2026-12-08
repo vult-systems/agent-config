@@ -2,6 +2,19 @@
 
 Notable changes, newest first. Versions follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+## v1.2.0
+
+### Added
+
+- Optional Codex Advisor launcher and four explicit native skills for technical advice, Claude review, prompt drafting and push readiness. Install and update with `sync-codex.ps1 -Advisor`.
+- Project-scoped lookup of completed Claude responses uses read-only shell commands under the workstation's existing PowerShell policy.
+
+### Verification
+
+- The owner verified the signed-in launcher and all four skills in Render Queue, including automatic transcript retrieval. The [Windows runtime limitations](docs/configuration.md#v110-interactive-boundary-result) from v1.1.0 still apply.
+
 ## v1.1.0
 
 Stable Claude Code support with experimental, opt-in Codex support. Codex is for disposable fixtures pending separate approval for real-project use.
@@ -11,11 +24,8 @@ Stable Claude Code support with experimental, opt-in Codex support. Codex is for
 - All three Codex functional skills passed in the remote-free fixture; total.cmd produced 6, the audit was offline and read-only, and the change stayed limited to total.cmd.
 - Codex CLI 0.174.0 native patch wrote outside the intended Windows MXC workspace. Interactive secret enforcement remains unverified. See [security acceptance record](docs/configuration.md#v110-interactive-boundary-result).
 
-## Unreleased
-
 ### Added
 
-- Optional Codex Advisor launcher and four explicit advisory skills, installed through the existing Codex sync.
 - Experimental, opt-in Codex sync and rollback for the shared standards and five skills. Claude Code setup stays the default.
 - Canonical project instructions in `AGENTS.md` and one source for workstation engineering standards, with Claude's managed block and opt-in Codex instructions.
 - An opt-in, ignored note per worktree that carries handoffs and substantial-task checkpoints. Resume reconciles it with current changes when a session ends unexpectedly.

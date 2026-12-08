@@ -37,7 +37,7 @@ Review the preview before applying. Exit code 2 reports a nonempty `AGENTS.overr
 
 ### Codex Advisor
 
-Advisor is an optional interactive CLI workflow for advice, independent review and drafting Claude Code prompts. The existing pilot scope and real-project approval requirement apply.
+Advisor is an optional interactive CLI workflow for advice, independent review and drafting Claude Code prompts. The owner verified the signed-in launcher and all four skills in Render Queue, including transcript retrieval under the existing PowerShell execution policies. Real-project use requires owner approval. The Windows runtime findings below still apply.
 
 On each workstation, install and sign in to Codex separately. From an up-to-date clone of this repository, preview the shared Codex sync with `.\scripts\sync-codex.ps1 -Advisor -DryRun`, then apply with `.\scripts\sync-codex.ps1 -Advisor`. After updating the clone, rerun the same sync and start a fresh session. Advisor uses the existing conflict checks and backup/restore commands. Keep the clone available for the launcher, which reads the current advisory instructions at startup.
 
