@@ -7,7 +7,7 @@ Notable changes, newest first. Versions follow [Semantic Versioning](https://sem
 ### Changed
 
 - Rename the project to agent-config. New installations prefer the new checkout folder, and the installer continues to recognize existing official checkouts and both repository URLs.
-- Codex Advisor reviews lead with numbered owner steps in execution order, with separate command blocks, locations, wait points and pasteable replies. The review skill uses a consistent project-scoped transcript lookup and reports retrieval failures separately from repository findings.
+- Codex Advisor reviews lead with numbered owner steps in execution order, retaining complete command blocks, non-secret operational values, inventory items, wait points and pasteable replies. Project-scoped retrieval preserves the full handoff and reports retrieval failures separately from repository findings.
 
 ## v1.2.1
 
