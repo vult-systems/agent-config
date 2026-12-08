@@ -7,6 +7,7 @@ Notable changes, newest first. Versions follow [Semantic Versioning](https://sem
 ### Changed
 
 - Rename the project to agent-config. New installations prefer the new checkout folder, and the installer continues to recognize existing official checkouts and both repository URLs.
+- Codex Advisor identifies which actions belong to the project owner or Claude, clarifies what can proceed in parallel, and keeps owner-run commands and approvals outside Claude prompts.
 
 ## v1.2.1
 
