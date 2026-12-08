@@ -383,9 +383,10 @@ try {
     $advisorBin = Join-Path (Split-Path -Parent $sb.Repo) 'advisor-bin'
     Write-TextFile (Join-Path $advisorBin 'codex.cmd') "@echo off`r`necho %*`r`nexit /b 0`r`n"
     $launch = Invoke-WithEnv @{ PATH = $advisorBin } { & $ps -NoProfile -ExecutionPolicy Bypass -File $advisorLauncher }
+    $advisorInstructions = [IO.File]::ReadAllText((Join-Path $sb.Repo 'codex\advisor.md')).Trim() -replace '\s+', ' '
     Check 'Advisor launcher starts Codex with fixed read-only options and instructions' ($LASTEXITCODE -eq 0 -and
         $launch -match '--no-daemon --sandbox read-only --ask-for-approval never' -and
-        $launch -match 'developer_instructions=Act as a read-only technical advisor')
+        ($launch -join "`n").Contains("developer_instructions=$advisorInstructions"))
     $advisorSkill = Join-Path $agentsHome 'skills\review-claude'
     & $ps @codexArgs -Advisor -DryRun | Out-Null
     Check 'Advisor preview leaves skills absent' ($LASTEXITCODE -eq 0 -and -not (Test-Path $advisorSkill))
