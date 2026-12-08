@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Get claude-config onto a fresh Windows workstation, then run its setup.
+    Get agent-config onto a fresh Windows workstation, then run its setup.
 
 .DESCRIPTION
     Meant to be downloaded, read, then run (see README "New workstation
@@ -8,8 +8,8 @@
 
       1. Finds Git, or offers to install Git for Windows for this user only
          (winget --scope user, no admin rights).
-      2. Clones the repository to -Path (default: <your profile>\repos\claude-config),
-         or reuses an existing clone of the same repository there, as it is
+      2. Clones the repository to -Path (default: <your profile>\repos\agent-config),
+         or reuses an existing clone, including the old default claude-config folder
          (update it with scripts\sync.ps1). It never deletes or overwrites a folder.
       3. Runs setup.cmd from the clone, which does the rest (tools, PATH,
          sign-in, configuration, validation) and asks before installing or
@@ -44,12 +44,12 @@
     powershell -NoProfile -ExecutionPolicy RemoteSigned -File install.ps1
 
 .EXAMPLE
-    powershell -NoProfile -ExecutionPolicy RemoteSigned -File install.ps1 -Path D:\src\claude-config
+    powershell -NoProfile -ExecutionPolicy RemoteSigned -File install.ps1 -Path D:\src\agent-config
 #>
 [CmdletBinding()]
 param(
-    [string]$Path = (Join-Path (Join-Path $HOME 'repos') 'claude-config'),
-    [string]$Repository = 'https://github.com/vult-systems/claude-config.git',
+    [string]$Path = (Join-Path (Join-Path $HOME 'repos') 'agent-config'),
+    [string]$Repository = 'https://github.com/vult-systems/agent-config.git',
     [switch]$Yes,
     [switch]$NonInteractive,
     [switch]$DryRun,
@@ -65,6 +65,9 @@ function Say([string]$m) { Write-Host "==> $m" -ForegroundColor Cyan }
 function Info([string]$m) { Write-Host "  $m" }
 function Stop-Install([string]$m) { Write-Host "  [fail] $m" -ForegroundColor Red; exit 1 }
 function Find-Git { return (Get-Command git -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1) }
+function Normalize-RepositoryUrl([string]$Url) {
+    return $Url.Trim().TrimEnd('/', '\').ToLowerInvariant() -replace '\.git$', ''
+}
 # Picks up tools installed after this window was opened (e.g. by winget).
 function Update-SessionPath {
     $known = @{}
@@ -85,9 +88,8 @@ function Confirm-Step([string]$Question) {
     return (-not $a -or $a -eq 'y' -or $a -eq 'yes')
 }
 
-Say 'claude-config installer'
+Say 'agent-config installer'
 Info "Repository: $Repository"
-Info "Clone to:   $Path"
 
 # ------------------------------------------------------------------ Git
 Update-SessionPath
@@ -115,6 +117,21 @@ if (Find-Git) {
 }
 
 # ------------------------------------------------------------------ clone
+$officialUrls = @('https://github.com/vult-systems/agent-config', 'https://github.com/vult-systems/claude-config')
+$requestedUrl = Normalize-RepositoryUrl $Repository
+$officialRepository = $requestedUrl -in $officialUrls
+if (-not $PSBoundParameters.ContainsKey('Path') -and $officialRepository -and -not (Test-Path -LiteralPath $Path)) {
+    $legacyPath = Join-Path (Split-Path -Parent $Path) 'claude-config'
+    if (Test-Path -LiteralPath (Join-Path $legacyPath '.git')) {
+        $old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+        $legacyOrigin = & git -C $legacyPath remote get-url origin 2>$null
+        $ErrorActionPreference = $old
+        if ($LASTEXITCODE -eq 0 -and (Normalize-RepositoryUrl "$legacyOrigin") -in $officialUrls) {
+            $Path = $legacyPath
+        }
+    }
+}
+Info "Checkout: $Path"
 $setupCmd = Join-Path $Path 'setup.cmd'
 if (Test-Path -LiteralPath (Join-Path $Path '.git')) {
     $old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
@@ -127,14 +144,14 @@ if (Test-Path -LiteralPath (Join-Path $Path '.git')) {
         # safe.directory ownership error on a folder that is fine.
         Stop-Install "git cannot read the clone at ${Path}: $($head -join ' '). If an earlier download was interrupted, delete that folder and run this again; otherwise fix the error above or pass -Path."
     }
-    $norm = { param($u) $u.Trim().TrimEnd('/', '\').ToLowerInvariant() -replace '\.git$', '' }
-    if ((& $norm $origin) -ne (& $norm $Repository)) {
+    $originUrl = Normalize-RepositoryUrl $origin
+    if ($originUrl -ne $requestedUrl -and -not ($officialRepository -and $originUrl -in $officialUrls)) {
         Stop-Install "$Path is a clone of '$origin', not '$Repository'. Pass -Path to clone elsewhere, or -Repository to use that clone."
     }
-    if (-not (Test-Path -LiteralPath $setupCmd)) { Stop-Install "$Path has no setup.cmd; it is not a claude-config clone. Pass -Path." }
+    if (-not (Test-Path -LiteralPath $setupCmd)) { Stop-Install "$Path has no setup.cmd; it is not an agent-config clone. Pass -Path." }
     Info "Using the existing clone as it is (not updated). To update it: scripts\sync.ps1"
 } elseif ((Test-Path -LiteralPath $Path) -and @(Get-ChildItem -LiteralPath $Path -Force).Count -gt 0) {
-    Stop-Install "$Path exists and is not a claude-config clone. Choose another folder with -Path."
+    Stop-Install "$Path exists and is not an agent-config clone. Choose another folder with -Path."
 } elseif ($DryRun) {
     Info "(dry run) would run: git clone $Repository `"$Path`""
     exit 0

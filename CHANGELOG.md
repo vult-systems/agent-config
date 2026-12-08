@@ -4,6 +4,10 @@ Notable changes, newest first. Versions follow [Semantic Versioning](https://sem
 
 ## Unreleased
 
+### Changed
+
+- Rename the project to agent-config. New installations prefer the new checkout folder, and the installer continues to recognize existing official checkouts and both repository URLs.
+
 ## v1.2.1
 
 ### Changed

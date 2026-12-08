@@ -1,6 +1,6 @@
 # AGENTS.md
 
-claude-config holds shared engineering standards for Windows workstations, Claude Code skills and security settings, and the PowerShell scripts that install and sync the Claude configuration. It's public (MIT) and meant to be used as is or forked by teams. The global standards apply. It changes other people's workstations, so script changes always get the regression tests, even when they look small.
+agent-config holds shared engineering standards for Windows workstations, Claude Code and Codex skills, and the PowerShell scripts that install and sync the configuration. It's public (MIT) and meant to be used as is or forked by teams. The global standards apply. It changes other people's workstations, so script changes always get the regression tests, even when they look small.
 
 ## Commands
 

@@ -742,8 +742,11 @@ try {
     $ixKey = "HKCU:\Software\claude-config-tests\$([guid]::NewGuid().ToString('N'))"
     $ixEnv = @{ Path = "$noGit;$(Split-Path -Parent $realGit);$(Join-Path $env:SystemRoot 'System32')"; CLAUDE_CONFIG_DIR = (Join-Path $ix 'claude-home'); USERPROFILE = $ixProfile; LOCALAPPDATA = (Join-Path $work 'empty'); APPDATA = (Join-Path $work 'empty') }
     $runInstall = {
-        param([string]$Target, [string[]]$Extra)
-        $argList = @('-NoProfile', '-ExecutionPolicy', 'RemoteSigned', '-File', (Join-Path $src 'install.ps1'), '-Path', $Target, '-Repository', $src, '-NonInteractive') + $Extra
+        param([string]$Target, [string[]]$Extra, [string]$Repository = $src)
+        $argList = @('-NoProfile', '-ExecutionPolicy', 'RemoteSigned', '-File', (Join-Path $src 'install.ps1'), '-NonInteractive')
+        if ($Target) { $argList += @('-Path', $Target) }
+        if ($Repository) { $argList += @('-Repository', $Repository) }
+        $argList += $Extra
         # git writes progress to stderr; under 5.1 with Stop, 2>&1 would throw on it.
         $ErrorActionPreference = 'Continue'
         Invoke-WithEnv $ixEnv { & $ps @argList 2>&1 | Out-String }
@@ -766,7 +769,7 @@ try {
         New-Item -ItemType Directory -Path $other | Out-Null
         Write-TextFile (Join-Path $other 'keep.txt') 'mine'
         $out = & $runInstall $other @()
-        Check 'install refuses a non-empty folder' ($LASTEXITCODE -eq 1 -and $out -match 'is not a claude-config clone' -and (Test-Path (Join-Path $other 'keep.txt')))
+        Check 'install refuses a non-empty folder' ($LASTEXITCODE -eq 1 -and $out -match 'is not an agent-config clone' -and (Test-Path (Join-Path $other 'keep.txt')))
 
         $partial = Join-Path $ix 'partial'
         New-Item -ItemType Directory -Path (Join-Path $partial '.git') -Force | Out-Null
@@ -781,6 +784,27 @@ try {
 
         $out = & $runInstall $ixClone @('-NoInstall', '-SkipAuth', '-PathRegistryKey', $ixKey)
         Check 'install passes -NoInstall on to setup' ($out -match 'setup.cmd.*-NoInstall')
+
+        $newUrl = 'https://github.com/vult-systems/agent-config.git'
+        $oldUrl = 'https://github.com/vult-systems/claude-config.git'
+        $preferredClone = Join-Path $ixProfile 'repos\agent-config'
+        $legacyClone = Join-Path $ixProfile 'repos\claude-config'
+        $out = & $runInstall '' @('-DryRun') ''
+        Check 'install previews the new URL and checkout directory on a fresh profile' ($LASTEXITCODE -eq 0 -and
+            $out.Contains("git clone $newUrl `"$preferredClone`"") -and -not (Test-Path $preferredClone))
+
+        New-Item -ItemType Directory -Path (Split-Path -Parent $legacyClone) | Out-Null
+        [void](Invoke-Exe -FilePath $realGit -Arguments @('clone', '-q', $src, $legacyClone))
+        [void](Invoke-Exe -FilePath $realGit -Arguments @('-C', $legacyClone, 'remote', 'set-url', 'origin', $oldUrl))
+        $out = & $runInstall '' @('-DryRun', '-NoInstall', '-SkipAuth') ''
+        Check 'install reuses the legacy default clone with its old URL' ($LASTEXITCODE -eq 0 -and
+            $out -match 'Using the existing clone' -and $out.Contains((Join-Path $legacyClone 'setup.cmd')) -and -not (Test-Path $preferredClone))
+
+        [void](Invoke-Exe -FilePath $realGit -Arguments @('clone', '-q', $src, $preferredClone))
+        [void](Invoke-Exe -FilePath $realGit -Arguments @('-C', $preferredClone, 'remote', 'set-url', 'origin', $newUrl))
+        $out = & $runInstall '' @('-DryRun', '-NoInstall', '-SkipAuth') $oldUrl
+        Check 'install prefers the new checkout and accepts the old URL for it' ($LASTEXITCODE -eq 0 -and
+            $out -match 'Using the existing clone' -and $out.Contains((Join-Path $preferredClone 'setup.cmd')))
     } finally {
         Remove-Item -LiteralPath (Split-Path -Parent $ixKey) -Recurse -Force -ErrorAction SilentlyContinue
     }

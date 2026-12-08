@@ -12,7 +12,7 @@ Start with `.\scripts\validate.ps1` from the repository folder. It reports missi
 | `curl.exe` fails or is blocked | Download `install.ps1` from the repository page in a browser. If Windows marks it as downloaded from the internet, read it, then run `Unblock-File .\install.ps1` from its folder before running it. |
 | An install asks for administrator approval | Setup only uses per-user installs. If a prompt still appears, cancel it and ask IT rather than working around it. |
 | `Running as administrator` | Close the elevated window and run setup from a normal terminal, so tools and configuration go to your own account. |
-| `... holds an incomplete clone` / `... is not a claude-config clone` | `install.ps1` never deletes folders. Delete the interrupted clone (or pick another folder with `-Path`) and run it again. |
+| `... is not an agent-config clone` | Choose another folder with `-Path`, or fix the existing checkout and retry. The installer never deletes folders. |
 | `git`, `gh` or `claude` not found right after setup | Terminals that were already open keep their old `PATH`. Open a new one. |
 | `Claude Code is also installed via winget` / `npm` | Run `setup.cmd` and confirm removal, or run `winget uninstall --id Anthropic.ClaudeCode -e --scope user` / `npm uninstall -g @anthropic-ai/claude-code`. A machine-wide WinGet copy needs IT. |
 | Claude Code on Windows complains about Git Bash | Install Git for Windows. Claude Code needs it. |

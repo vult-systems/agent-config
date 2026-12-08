@@ -4,7 +4,7 @@ Fork the repository to make it your team's shared configuration.
 
 ## Point onboarding at your fork
 
-Change the `$Repository` default in `install.ps1`, and the `vult-systems/claude-config` URLs in the [README](../README.md) (the `curl.exe` line) and in [Installation](installation.md) (the `git clone` example and the sign-in table).
+Change the `$Repository` default in `install.ps1` and the `vult-systems/agent-config` URLs in the [README](../README.md) and [Installation](installation.md). The installer's `$officialUrls` list exists for upstream rename compatibility. Keep your fork URL distinct from those aliases unless you are managing a rename of your own.
 
 Users of a private fork can't download `install.ps1` anonymously. They clone with `git clone <your fork URL>` instead (Git opens the browser to sign in) and run `setup.cmd`.
 
