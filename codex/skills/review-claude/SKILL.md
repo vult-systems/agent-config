@@ -81,6 +81,15 @@ If the transcript is inaccessible or the response cannot be identified safely, s
 
 ### Give the handoff and review
 
-1. Lead with **You**. Extract Claude's outstanding requests in dependency order. Give complete, copyable commands and specify the machine, terminal, working directory, privileges, timing and approval scope where applicable. Give the exact reply to send to Claude and say which outputs to include. If a window has elapsed, state that and give the exact message to coordinate a fresh window. If Claude has no outstanding owner request and the evidence supports it, say no owner action is required.
-2. Follow with **Claude** when there is work for Claude to handle. Preserve prerequisites, conditional follow-up and work that can proceed while waiting. Reuse Claude's context and evidence.
-3. Include decision-relevant findings as needed. Independently verify claims and requested actions against project evidence or authoritative sources where relevant. Explain and correct any wrong, unsafe or unnecessary instruction. Label additional recommendations as yours and avoid redundant reviews, work or approvals.
+Lead with `## Your next steps` when Claude has an outstanding owner request. Use this layout for each action:
+
+- `### 1. <short action heading>`, incrementing in actual execution order.
+- A location line with the machine, terminal, working directory and privilege where relevant. For UI actions or messages, name the app or conversation.
+- A fenced block for complete commands or a pasteable message, or a short instruction for an exact UI action. Use a separate block when the machine, terminal or privilege changes. Group related commands that share a shell and variables.
+- A short result or wait line where applicable. State what to save, send or check and where to stop until a prerequisite or approval is met.
+
+Show one step for a single action. If the evidence shows nothing is required from the owner, say so immediately. Use known values and applicable paths. Keep owner questions and handoffs in the sequence, including a copyable reply with only the results or decisions Claude needs. For an expired window, give the exact message to coordinate another. Avoid repeating the commands in that reply.
+
+Independently verify the instructions. Preserve valid commands when another command needs correction. Supply the corrected, executable block within the established scope. Give a short blocker at the affected step if a correction depends on unavailable information or authority. Use already available commands and evidence before asking Claude or the owner for more.
+
+Under `## Claude's responsibilities`, state briefly what Claude can handle and what it depends on. Under `## Review findings`, include only findings that affect execution or a decision, including meaningful corrections and any additional advice. Omit either section when empty.
