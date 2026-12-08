@@ -43,7 +43,7 @@ On each workstation, install and sign in to Codex separately. From an up-to-date
 
 From the checkout you want to discuss, invoke the config clone's `scripts/codex-advisor.ps1` by full path using PowerShell's call operator (`&`). It starts Codex in the current directory with a read-only sandbox and approval policy `never`. Invoke a skill explicitly with `$advise`, `$review-claude`, `$prompt`, or `$review-push`. The launcher sets session options for that invocation. The Windows runtime limitations below still apply.
 
-Use `$review-claude` with a task-specific term from Claude's answer. It looks under `CLAUDE_CONFIG_DIR` or `~/.claude` for completed main-session responses from the current project or worktree root. The matching excerpt enters the Codex session as tool output. Credential redaction is best-effort. If the transcript contains restricted material or workstation policy prevents access, paste a sanitized excerpt instead. Use only source queries that can be shared publicly.
+Use `$review-claude` with a task-specific term from Claude's answer. It uses read-only shell commands to look under `CLAUDE_CONFIG_DIR` or `~/.claude` for completed main-session responses from the current project or worktree root. The matching excerpt enters the Codex session as tool output. Credential redaction is best-effort. If the transcript contains restricted material or workstation policy prevents access, paste a sanitized excerpt instead. Use only source queries that can be shared publicly.
 
 ### Windows security pilot
 

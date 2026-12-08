@@ -42,6 +42,7 @@ $override = Join-Path $CodexHome 'AGENTS.override.md'
 $instructions = Join-Path $CodexHome 'AGENTS.md'
 $skillFiles = [ordered]@{}
 $skillSources = @{}
+$retiredReader = 'skills/review-claude/Get-ClaudeResponses.ps1'
 foreach ($skill in $skills) {
     $source = if ($skill -in $advisorSkills) { Join-Path $repo 'codex' } else { Join-Path $repo 'claude' }
     $skillSources[$skill] = $source
@@ -58,6 +59,7 @@ foreach ($skill in $skills) {
 foreach ($path in @($override, $instructions) + @($skillFiles.Values | ForEach-Object { $_ } | ForEach-Object {
     Join-Path $AgentsHome (ConvertTo-NativeRel $_)
 })) { Assert-CodexSyncPath $path }
+if ($Advisor) { Assert-CodexSyncPath (Join-Path $AgentsHome (ConvertTo-NativeRel $retiredReader)) }
 foreach ($root in $CodexHome, $AgentsHome) {
     Assert-CodexSyncPath (Join-Path $root $stateName)
     Assert-CodexSyncPath (Get-BackupRoot $root $scope)
@@ -104,6 +106,13 @@ foreach ($root in $CodexHome, $AgentsHome) {
                 }
                 foreach ($rel in $skillFiles[$skill]) {
                     $previous[$rel] = Install-ManagedFile -Ctx $ctx -SourceDir $source -Rel $rel -PrevHashes $previous -Force $false
+                }
+                if ($skill -eq 'review-claude' -and $retiredReader -notin $skillFiles[$skill] -and
+                    (Get-StateValue $previous $retiredReader)) {
+                    Remove-StaleFile -Ctx $ctx -Rel $retiredReader -PrevHash $previous[$retiredReader] -Force $false
+                    if (-not (Test-Path -LiteralPath (Join-Path $root (ConvertTo-NativeRel $retiredReader)))) {
+                        $previous.Remove($retiredReader)
+                    }
                 }
             }
             if ($previous.Count) { $state['files'] = $previous }

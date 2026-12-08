@@ -398,37 +398,31 @@ try {
     }
     Check 'Advisor sync installs four explicit skills and preserves Codex settings' ($advisorExit -eq 0 -and
         $false -notin $installedPolicies -and (Read-TextFile $settings) -ceq 'personal settings')
+    $reader = Join-Path $advisorSkill 'Get-ClaudeResponses.ps1'
+    Check 'Fresh Advisor install has no transcript script' (-not (Test-Path -LiteralPath $reader))
 
-    $projectKey = $sb.Repo -replace '[^a-zA-Z0-9-]', '-'
-    $transcripts = Join-Path $sb.Home "projects\$projectKey"
-    $sessionId = [guid]::NewGuid().ToString('D')
-    $events = for ($index = 0; $index -lt 5; $index++) {
-        @{
-            type = 'assistant'
-            sessionId = $sessionId
-            isSidechain = ($index -eq 4)
-            cwd = $(if ($index -eq 3) { "$($sb.Repo)-other" } else { $sb.Repo })
-            timestamp = "2026-01-01T00:00:0${index}Z"
-            message = @{
-                role = 'assistant'
-                stop_reason = $(if ($index -eq 2) { 'tool_use' } else { 'end_turn' })
-                content = @(@{ type = 'text'; text = "fixture response $index" },
-                    @{ type = 'thinking'; thinking = 'excluded reasoning' })
-            }
-        } | ConvertTo-Json -Depth 5 -Compress
-    }
-    Write-TextFile (Join-Path $transcripts "$sessionId.jsonl") (($events -join "`n") + "`n{")
-    Push-Location $sb.Repo
-    try {
-        $selected = Invoke-WithEnv @{ CLAUDE_CONFIG_DIR = $sb.Home } {
-            & (Join-Path $advisorSkill 'Get-ClaudeResponses.ps1') -Match 'fixture'
-        }
-        Check 'Advisor selects the latest matching completed in-project response' (
-            $selected.Count -eq 2 -and $selected[1] -ceq 'fixture response 1')
-    } finally { Pop-Location }
     & $ps -NoProfile -ExecutionPolicy Bypass -File $restore -CodexRoot $agentsHome -Latest | Out-Null
     Check 'Advisor skills roll back through existing Codex restore' ($LASTEXITCODE -eq 0 -and
         -not (Test-Path (Join-Path $advisorSkill 'SKILL.md')) -and (Test-Path $debugSkill))
+
+    $legacySource = Join-Path $sb.Repo 'codex\skills\review-claude\Get-ClaudeResponses.ps1'
+    Write-TextFile $legacySource '# previous reader'
+    & $ps @codexArgs -Advisor | Out-Null
+    Check 'Legacy Advisor fixture installed the reader' ($LASTEXITCODE -eq 0 -and (Test-Path -LiteralPath $reader))
+    Remove-Item -LiteralPath $legacySource
+    $previewReader = & $ps @codexArgs -Advisor -DryRun 6>&1
+    Check 'Advisor preview reports retirement and keeps the reader' ($LASTEXITCODE -eq 0 -and
+        (Test-Path -LiteralPath $reader) -and ($previewReader -join "`n") -match 'remove skills/review-claude/Get-ClaudeResponses\.ps1')
+    Write-TextFile $reader '# personal reader edit'
+    & $ps @codexArgs -Advisor | Out-Null
+    Check 'Advisor preserves a locally changed reader' ($LASTEXITCODE -eq 2 -and
+        (Read-TextFile $reader) -ceq '# personal reader edit')
+    Write-TextFile $reader '# previous reader'
+    & $ps @codexArgs -Advisor | Out-Null
+    Check 'Advisor upgrade retires the unchanged reader' ($LASTEXITCODE -eq 0 -and -not (Test-Path -LiteralPath $reader))
+    & $ps -NoProfile -ExecutionPolicy Bypass -File $restore -CodexRoot $agentsHome -Latest | Out-Null
+    Check 'Advisor rollback restores the retired reader' ($LASTEXITCODE -eq 0 -and
+        (Read-TextFile $reader) -ceq '# previous reader')
 
     Write-Host '== validate rejects skills named after built-in commands (#3)'
     $vr = Join-Path $work 'validate-repo'
